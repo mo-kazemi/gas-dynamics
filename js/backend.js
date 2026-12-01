@@ -8,7 +8,7 @@ export const NICK_RE = /^[a-z0-9_]{3,16}$/;
 const BLOCK = ["fuck", "shit", "bitch", "cunt", "nigg", "fag", "dick", "pussy", "slut", "whore", "rape", "nazi"];
 export function checkNick(raw) {
   const nick = String(raw || "").trim().toLowerCase();
-  if (!NICK_RE.test(nick)) return { ok: false, msg: "Use 3–16 characters: letters, numbers or _." };
+  if (!NICK_RE.test(nick)) return { ok: false, msg: `Nickname "${String(raw || "").trim()}" won't work: use 3–16 letters, numbers or _ (no spaces, dots, dashes or @).` };
   if (BLOCK.some(w => nick.includes(w))) return { ok: false, msg: "Please pick a different nickname." };
   return { ok: true, nick };
 }

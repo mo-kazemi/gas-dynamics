@@ -119,7 +119,7 @@ export const COURSE = {
     ]
    ],
    "widget": "device",
-   "deck": "https://claude.ai/artifact/GnfhyRnr61ybBdbpFWBSHD"
+   "deck": "slides/week1.pdf#page=2"
   },
   {
    "id": "S2",
@@ -232,7 +232,7 @@ export const COURSE = {
     ]
    ],
    "widget": "device",
-   "deck": "https://claude.ai/artifact/GnfhyRnr61ybBdbpFWBSHD"
+   "deck": "slides/week1.pdf#page=17"
   },
   {
    "id": "S3",
@@ -315,7 +315,7 @@ export const COURSE = {
     ]
    ],
    "widget": "brayton",
-   "deck": "https://claude.ai/artifact/GnfhyRnr61ybBdbpFWBSHD"
+   "deck": "slides/week1.pdf#page=31"
   },
   {
    "id": "S4",
@@ -403,7 +403,7 @@ export const COURSE = {
     ]
    ],
    "widget": "compress",
-   "deck": "https://claude.ai/artifact/4bDgmZrUvbSJvMe61875eS"
+   "deck": "slides/week2.pdf#page=2"
   },
   {
    "id": "S5",
@@ -491,7 +491,7 @@ export const COURSE = {
     ]
    ],
    "widget": "duct",
-   "deck": "https://claude.ai/artifact/4bDgmZrUvbSJvMe61875eS"
+   "deck": "slides/week2.pdf#page=14"
   },
   {
    "id": "S6",
@@ -574,7 +574,7 @@ export const COURSE = {
     ]
    ],
    "widget": "mach",
-   "deck": "https://claude.ai/artifact/4bDgmZrUvbSJvMe61875eS"
+   "deck": "slides/week2.pdf#page=30"
   },
   {
    "id": "S7",
@@ -657,7 +657,7 @@ export const COURSE = {
     ]
    ],
    "widget": "stag",
-   "deck": "https://claude.ai/artifact/A49q51qq1FJ6eG38NdMwKM"
+   "deck": "slides/week3.pdf#page=2"
   },
   {
    "id": "S8",
@@ -735,7 +735,7 @@ export const COURSE = {
     ]
    ],
    "widget": "stag",
-   "deck": "https://claude.ai/artifact/A49q51qq1FJ6eG38NdMwKM"
+   "deck": "slides/week3.pdf#page=15"
   },
   {
    "id": "S9",
@@ -808,7 +808,7 @@ export const COURSE = {
     ]
    ],
    "widget": "airdata",
-   "deck": "https://claude.ai/artifact/A49q51qq1FJ6eG38NdMwKM"
+   "deck": "slides/week3.pdf#page=25"
   }
  ]
 };
