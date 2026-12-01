@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compressibility check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 2 · Week 2, S4</p><h1>Compressibility check: does density change?</h1><p class="lead">Pick a real flow or set your own speed and air temperature. The widget finds the Mach number, the density change it causes, and whether you can treat the air as incompressible.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>Density change against Mach number</h2><div class="fig" id="ch"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Exact, gas brought to rest isentropically</span><span><i style="background:var(--orange)"></i>Estimate M²/2</span></div>
+<div id="bar" style="margin-top:16px"></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>The flow</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="V">Speed <output data-u=" m/s" data-d="0"></output></label><input id="V" type="range" min="0" max="900" step="1" value="80"></div>
+<div class="knob"><label for="T">Air temperature <output data-u=" °C" data-d="0"></output></label><input id="T" type="range" min="-60" max="50" step="0.5" value="20"></div>
+</div>
+<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Rank them</h3><p>Rank these by how much they compress the air: a leaf blower, a car at highway speed, an airliner at cruise, a propeller tip. Write your order before you click.</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click each preset. Was your ranking right?</li><li>Find the speed where the density change reaches 5% at 20 °C. What is the Mach number there?</li><li>Keep 100 m/s and move the temperature from 35 °C to −10 °C. Which day is more compressible?</li><li>Where does the M²/2 estimate start to miss the exact curve by more than 1 point?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why does the Mach number, not the speed, decide compressibility? Why can a propeller tip be compressible while the aircraft is slow?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Air: γ = 1.4, R = 287 J/(kg·K). The exact curve is 1 − ρ/ρ₀ for gas brought to rest isentropically (S7). Preset speeds are typical values.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const P=[{n:'HVAC duct',V:12,T:20},{n:'Car on the highway',V:30,T:20},{n:'Leaf blower',V:80,T:20},{n:'Race car',V:90,T:30},{n:'Propeller tip',V:260,T:15},{n:'Airliner cruise',V:251,T:-56.5},{n:'Compressor blade tip',V:450,T:27},{n:'Rifle bullet',V:850,T:20}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];$('V').value=p.V;$('T').value=p.T;clearPresets();b.setAttribute('aria-pressed','true');run();});
+const ex=M=>(1-1/RR(M))*100;
+function draw(M){const s=$('ch'),W=s.clientWidth,H=s.clientHeight,nar=W<520;const P={l:52,r:18,t:14,b:42};const xm=Math.max(1.2,Math.min(3,Math.ceil(M*1.2*10)/10));const ym=Math.min(100,Math.max(10,Math.ceil(Math.max(ex(xm),0)/10)*10));const xs=scale(0,xm,P.l,W-P.r),ys=scale(0,ym,H-P.b,P.t);
+let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Density change against Mach number">`+axes(W,H,P,xs,ys,[0,xm],[0,ym],'Mach number M','Density change (%)',nar);
+o+=`<rect x="${xs(0)}" y="${P.t}" width="${xs(0.3)-xs(0)}" height="${H-P.b-P.t}" fill="${css('--teal')}" opacity="0.10"/><text x="${xs(0.15)}" y="${P.t+16}" font-size="12" text-anchor="middle" fill="${css('--teal')}">${nar?'inc.':'incompressible'}</text>`;
+const pe=[],pm=[];for(let i=0;i<=120;i++){const m=xm*i/120;pe.push([xs(m),ys(ex(m))]);if(m*m*50<=ym)pm.push([xs(m),ys(m*m*50)]);}
+o+=`<path d="${path(pm)}" stroke="${css('--orange')}" stroke-width="2.5" fill="none" stroke-dasharray="7 5"/><path d="${path(pe)}" stroke="${css('--blue')}" stroke-width="3" fill="none"/>`;
+o+=`<line x1="${xs(M)}" x2="${xs(M)}" y1="${ys(ex(M))}" y2="${H-P.b}" stroke="${css('--ink')}" stroke-dasharray="3 3"/><circle cx="${xs(M)}" cy="${ys(ex(M))}" r="7" fill="${css('--blue')}" stroke="${css('--panel')}" stroke-width="2"/>`;
+const tx=xs(M)>W*0.6?xs(M)-10:xs(M)+10;o+=`<text x="${tx}" y="${ys(ex(M))-12}" font-size="14" font-weight="700" text-anchor="${xs(M)>W*0.6?'end':'start'}" fill="${css('--ink')}">M ${f(M,2)}: ${f(ex(M),1)}%</text>`;
+s.innerHTML=o+'</svg>';}
+function bar(M){const bands=[['Incompressible',0,0.3],['Subsonic',0.3,0.8],['Transonic',0.8,1.2],['Supersonic',1.2,5]];const xm=3;
+$('bar').innerHTML='<div style="display:flex;border-radius:8px;overflow:hidden;font-size:13px">'+bands.map(([n,a,b])=>{const w=(Math.min(b,xm)-a)/xm*100;const on=M>=a&&M<b;return `<div style="width:${w}%;padding:8px 6px;background:${on?css('--blue'):css('--soft')};color:${on?css('--panel'):css('--mute')};font-weight:${on?700:400};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</div>`}).join('')+'</div><p class="note" style="margin:6px 0 0">Regime bands on a 0 to 3 Mach scale. Boundaries are approximate.</p>';}
+function run(){outs();const V=+$('V').value,Tc=+$('T').value,T=Tc+273.15,a=Math.sqrt(g*R*T),M=V/a;draw(M);bar(M);const e=ex(M),est=M*M*50;
+const rho=101325/(R*T),q=0.5*rho*V*V;
+$('reads').innerHTML=[['big',f(M,3),'Mach number M = V/a'],['',f(a,1)+' m/s','Speed of sound a'],['',f(e,2)+' %','Exact density change'],['',f(est,2)+' %','Estimate M²/2'],['',f(V*V/2/cp,1)+' K','Temperature rise if brought to rest'],['',f(q/1000,2)+' kPa','Dynamic pressure at 1 atm']].map(([c,b,l])=>`<div class="read ${c}"><b>${b}</b><span>${l}</span></div>`).join('');
+const v=$('verdict');if(M<0.3){v.className='verdict ok';v.textContent='Treat it as incompressible: the density changes by under 5%.';}else if(M<0.5){v.className='verdict mid';v.textContent='Borderline: compressibility is noticeable. The M²/2 estimate is still close.';}else{v.className='verdict bad';v.textContent='Compressible: use the compressible relations.'+(M>0.6?' The M²/2 estimate is now off by '+f(est-e,0)+' points.':'');}}
+bind(['V','T'],run);const ro=new ResizeObserver(run);ro.observe($('ch'));
+}
+</script></body></html>

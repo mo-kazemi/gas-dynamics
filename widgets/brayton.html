@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brayton cycle lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 1 · Week 1, S3</p><h1>Brayton cycle lab: tune a gas turbine</h1><p class="lead">Set the pressure ratio, turbine inlet temperature and component efficiencies of a simple gas turbine. The T–s diagram, the work split and the efficiency update as you move each knob.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>The cycle on a T–s diagram</h2><div class="fig" id="ts"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Real cycle</span><span><i style="background:var(--mute)"></i>Ideal (isentropic) cycle</span><span><i style="background:var(--orange)"></i>Isobars p₁ and p₂</span></div>
+<h3 style="margin-top:18px">Net work and efficiency against pressure ratio</h3><div class="fig" id="perf" style="min-height:240px"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Net work (kJ/kg)</span><span><i style="background:var(--teal)"></i>Thermal efficiency (%)</span><span><i style="background:var(--orange)"></i>Your setting</span></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>Knobs</h2>
+<div class="presets" id="pre"></div>
+<div class="knob"><label for="rp">Pressure ratio p₂/p₁ <output data-u="" data-d="1"></output></label><input id="rp" type="range" min="2" max="40" step="0.5" value="12"></div>
+<div class="knob"><label for="T3">Turbine inlet temperature <output data-u=" K" data-d="0"></output></label><input id="T3" type="range" min="900" max="1900" step="10" value="1400"></div>
+<div class="knob"><label for="T1">Inlet air temperature <output data-u=" K" data-d="0"></output></label><input id="T1" type="range" min="240" max="320" step="1" value="288"></div>
+<div class="knob"><label for="ec">Compressor efficiency <output data-u="" data-d="2"></output></label><input id="ec" type="range" min="0.6" max="1" step="0.01" value="0.85"></div>
+<div class="knob"><label for="et">Turbine efficiency <output data-u="" data-d="2"></output></label><input id="et" type="range" min="0.6" max="1" step="0.01" value="0.88"></div>
+</div>
+<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Before you touch anything</h3><p>At a turbine inlet of 1400 K and real efficiencies, which pressure ratio gives the most net work: 5, 12 or 30? Write your guess.</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Sweep the pressure ratio and find the peak of the net-work curve. Was your guess right?</li><li>Set both efficiencies to 1. How does the best pressure ratio change?</li><li>Drop the compressor efficiency to 0.70. What happens to the back-work ratio?</li><li>Raise the turbine inlet temperature to 1700 K. Why do engine makers chase hotter turbines?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why does net work fall at very high pressure ratio while ideal efficiency keeps rising? Why is a gas turbine so sensitive to compressor efficiency?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Air as a calorically perfect gas, cp = 1005 J/(kg·K), γ = 1.4, no pressure losses, fuel mass neglected. Presets are typical classes of machine, not specific products.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const P=[{n:'Early jet (1940s)',rp:4,T3:1050,T1:288,ec:0.78,et:0.82},{n:'Microturbine core',rp:4.5,T3:1220,T1:288,ec:0.8,et:0.85},{n:'Industrial gas turbine',rp:18,T3:1600,T1:288,ec:0.88,et:0.9},{n:'Hot day, same machine',rp:18,T3:1600,T1:313,ec:0.88,et:0.9},{n:'Ideal cycle',rp:12,T3:1400,T1:288,ec:1,et:1}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['rp','T3','T1','ec','et'].forEach(k=>$(k).value=p[k]);clearPresets();b.setAttribute('aria-pressed','true');run();});
+const k=(g-1)/g;
+function cyc(rp,T1,T3,ec,et){const T2s=T1*rp**k,T2=T1+(T2s-T1)/ec,T4s=T3/rp**k,T4=T3-et*(T3-T4s);const wc=cp*(T2-T1),wt=cp*(T3-T4),qin=cp*(T3-T2);return{T2s,T2,T4s,T4,wc,wt,wn:wt-wc,qin,eta:(wt-wc)/qin};}
+const sOf=(T,p,T1)=>cp*Math.log(T/T1)-R*Math.log(p);
+function drawTS(){const s=$('ts'),W=s.clientWidth,H=s.clientHeight,nar=W<520;const rp=+$('rp').value,T1=+$('T1').value,T3=+$('T3').value,ec=+$('ec').value,et=+$('et').value,c=cyc(rp,T1,T3,ec,et);
+const st={1:[0,T1],2:[sOf(c.T2,rp,T1),c.T2],'2s':[0,c.T2s],3:[sOf(T3,rp,T1),T3],4:[sOf(c.T4,1,T1),c.T4],'4s':[sOf(T3,rp,T1),c.T4s]};
+const smax=Math.max(st[4][0],st[3][0])*1.12+60,P={l:58,r:20,t:16,b:40};const xs=scale(-60,smax,P.l,W-P.r),ys=scale(200,2000,H-P.b,P.t);
+let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="T-s diagram of the Brayton cycle">`+axes(W,H,P,xs,ys,[-60,smax],[200,2000],'Entropy s − s₁ (J/(kg·K))','Temperature T (K)',nar);
+const iso=p=>{const pts=[];for(let s=-60;s<=smax;s+=(smax+60)/60){const T=T1*Math.exp((s+R*Math.log(p))/cp);if(T<2000&&T>200)pts.push([xs(s),ys(T)]);}return path(pts);};
+o+=`<path d="${iso(1)}" stroke="${css('--orange')}" fill="none" stroke-dasharray="6 4"/><path d="${iso(rp)}" stroke="${css('--orange')}" fill="none" stroke-dasharray="6 4"/>`;
+const seg=(a,b,p)=>{const pts=[];for(let i=0;i<=30;i++){const s=a[0]+(b[0]-a[0])*i/30;pts.push([xs(s),ys(T1*Math.exp((s+R*Math.log(p))/cp))]);}return pts;};
+const ideal=[[xs(0),ys(T1)],[xs(0),ys(c.T2s)],...seg([0,c.T2s],st[3],rp),[xs(st[3][0]),ys(c.T4s)],...seg([st[3][0],c.T4s],[0,T1],1)];
+o+=`<path d="${path(ideal)}" stroke="${css('--mute')}" fill="none" stroke-width="1.6" stroke-dasharray="3 3"/>`;
+const real=[[xs(0),ys(T1)],[xs(st[2][0]),ys(c.T2)],...seg(st[2],st[3],rp),[xs(st[4][0]),ys(c.T4)],...seg(st[4],st[1],1)];
+o+=`<path d="${path(real)}" stroke="${css('--blue')}" fill="none" stroke-width="3"/>`;
+[['1',st[1],-14,16],['2',st[2],-14,-6],['3',st[3],8,-8],['4',st[4],10,14]].forEach(([l,p,dx,dy])=>{o+=`<circle cx="${xs(p[0])}" cy="${ys(p[1])}" r="5" fill="${css('--ink')}"/><text x="${xs(p[0])+dx}" y="${ys(p[1])+dy}" font-size="15" font-weight="700" fill="${css('--ink')}">${l}</text>`});
+o+=`<text x="${xs(smax)-6}" y="${ys(T1*Math.exp((smax+R*Math.log(rp))/cp))<P.t+20?P.t+30:ys(T1*Math.exp((smax+R*Math.log(rp))/cp))-8}" text-anchor="end" font-size="13" fill="${css('--orange')}">p₂ = ${f(rp,1)} p₁</text>`;
+s.innerHTML=o+'</svg>';}
+function drawPerf(){const s=$('perf'),W=s.clientWidth,H=s.clientHeight,nar=W<520;const T1=+$('T1').value,T3=+$('T3').value,ec=+$('ec').value,et=+$('et').value,rp=+$('rp').value;const P={l:58,r:52,t:12,b:40};const xs=scale(2,40,P.l,W-P.r);
+const rows=[];for(let r=2;r<=40;r+=0.5)rows.push([r,cyc(r,T1,T3,ec,et)]);const wmax=Math.max(100,...rows.map(r=>r[1].wn/1000))*1.15;const ys=scale(0,wmax,H-P.b,P.t),ye=scale(0,70,H-P.b,P.t);
+let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Net work and efficiency against pressure ratio">`+axes(W,H,P,xs,ys,[2,40],[0,wmax],'Pressure ratio','kJ/kg',nar);
+ticks(0,70,nar?3:4).forEach(t=>o+=`<text x="${W-P.r+8}" y="${ye(t)+4}" font-size="13" fill="${css('--teal')}">${t}%</text>`);
+o+=`<path d="${path(rows.filter(r=>r[1].wn>0).map(r=>[xs(r[0]),ys(r[1].wn/1000)]))}" stroke="${css('--blue')}" stroke-width="3" fill="none"/>`;
+o+=`<path d="${path(rows.filter(r=>r[1].eta>0).map(r=>[xs(r[0]),ye(Math.min(70,r[1].eta*100))]))}" stroke="${css('--teal')}" stroke-width="3" fill="none"/>`;
+const c=cyc(rp,T1,T3,ec,et);o+=`<line x1="${xs(rp)}" x2="${xs(rp)}" y1="${P.t}" y2="${H-P.b}" stroke="${css('--orange')}" stroke-width="2"/>`;
+const best=rows.reduce((a,b)=>b[1].wn>a[1].wn?b:a);o+=`<circle cx="${xs(best[0])}" cy="${ys(best[1].wn/1000)}" r="5" fill="${css('--blue')}"/>`;
+s.innerHTML=o+'</svg>';return best[0];}
+function run(){outs();const rp=+$('rp').value,T1=+$('T1').value,T3=+$('T3').value,ec=+$('ec').value,et=+$('et').value,c=cyc(rp,T1,T3,ec,et);drawTS();const best=drawPerf();
+const items=[['big',f(c.eta*100,1)+' %','Thermal efficiency'],['',f(c.wn/1000,0)+' kJ/kg','Net work per kg of air'],['',f(c.wc/c.wt*100,0)+' %','Back-work ratio (compressor ÷ turbine)'],['',f(c.T2,0)+' K','Compressor exit T₂'],['',f(c.T4,0)+' K','Turbine exit T₄'],['',f(c.qin/1000,0)+' kJ/kg','Heat added'],['',f(best,1),'Pressure ratio for most net work']];
+$('reads').innerHTML=items.map(([c2,b,l])=>`<div class="read ${c2}"><b>${b}</b><span>${l}</span></div>`).join('');
+const v=$('verdict');if(c.wn<=0){v.className='verdict bad';v.textContent='No net work: the compressor eats everything the turbine makes.';}else if(c.wc/c.wt>0.6){v.className='verdict mid';v.textContent='Runs, but most of the turbine work goes back into the compressor.';}else{v.className='verdict ok';v.textContent='A working engine: '+f(c.wn/1000*100/1000,1)+' MW per 100 kg/s of air.';}}
+bind(['rp','T3','T1','ec','et'],run);const ro=new ResizeObserver(run);ro.observe($('ts'));ro.observe($('perf'));
+}
+</script></body></html>

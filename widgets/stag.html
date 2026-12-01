@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stagnation state explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.gauge{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.gauge .tr{height:14px;border-radius:7px;background:var(--soft);overflow:hidden}.gauge .tr i{display:block;height:100%;border-radius:7px}
+.gauge b{text-align:right;font-variant-numeric:tabular-nums}
+.inv{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.inv input{width:9em}
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 5 · Week 3, S7–S8</p><h1>Stagnation state explorer: what the flow would be at rest</h1><p class="lead">Set a flow's Mach number and static state. See its stagnation and sonic states, the gas-table ratios, and the T–s picture. Then add a loss and watch the stagnation pressure fall while the stagnation temperature stays put.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>Static and stagnation states on T–s</h2><div class="fig" id="ts"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Isentropic trip to rest, height V²/2cp</span><span><i style="background:var(--orange)"></i>Stagnation isobars p₀₁, p₀₂</span><span><i style="background:var(--mute)"></i>Static isobar p</span></div>
+<h3 style="margin-top:16px">Gas-table ratios at this Mach number</h3><div id="gauges"></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>The flow</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="M">Mach number <output data-u="" data-d="2"></output></label><input id="M" type="range" min="0" max="3.5" step="0.01" value="0.85"></div>
+<div class="knob"><label for="T">Static temperature <output data-u=" K" data-d="1"></output></label><input id="T" type="range" min="100" max="400" step="0.5" value="216.5"></div>
+<div class="knob"><label for="p">Static pressure <output data-u=" kPa" data-d="1"></output></label><input id="p" type="range" min="5" max="500" step="0.5" value="22.6"></div>
+<div class="knob"><label for="ds">Entropy rise downstream Δs <output data-u=" J/(kg·K)" data-d="0"></output></label><input id="ds" type="range" min="0" max="300" step="1" value="0"></div>
+</div>
+<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>An airliner flies at Mach 0.85 in −56.5 °C air. What does a thermometer facing the flow read? Then: does friction in an insulated pipe lower T₀, p₀, both or neither?</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click "Airliner cruise" and read T₀ in °C.</li><li>Slide M from 0 to 3. Which ratio falls fastest, and why?</li><li>Set M = 1. Note the three sonic ratios. Where have you seen 0.528?</li><li>Raise Δs to 154 J/(kg·K). How much p₀ is lost? Did T₀ move?</li><li>Use the inverse lookup: which Mach number has p/p₀ = 0.30? Is it subsonic or supersonic?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why does T₀ need only "adiabatic" while p₀ also needs "reversible"? Why do engineers rate ducts and inlets by stagnation pressure?</p>
+<h3 style="margin-top:14px">Inverse lookup</h3><div class="inv"><div><label for="pr" class="note">p/p₀ (0 to 1)</label><br><input id="pr" type="number" min="0.001" max="0.999" step="0.01" value="0.30"></div><p id="invout" style="margin:0;font-weight:600"></p></div></div>
+</div></section>
+<footer class="band"><div class="wrap">Air as a calorically perfect gas, γ = 1.4, R = 287 J/(kg·K), cp = 1005 J/(kg·K). The downstream state keeps the same T₀ (adiabatic flow); p₀₂/p₀₁ = exp(−Δs/R).</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const P=[{n:'Airliner cruise',M:0.85,T:216.5,p:22.6,ds:0},{n:'Wind-tunnel test section',M:2.5,T:133.5,p:29.5,ds:0},{n:'Inlet diffuser (Ex. 3.3)',M:0.8,T:250,p:50,ds:6.5},{n:'Pipe with friction (Ex. 3.2)',M:0.3,T:300,p:300,ds:154},{n:'Concorde, Mach 2',M:2.0,T:216.5,p:7.5,ds:0},{n:'Tire-valve hole',M:1.0,T:244,p:170,ds:0}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['M','T','p','ds'].forEach(k=>$(k).value=p[k]);clearPresets();b.setAttribute('aria-pressed','true');run();});
+function draw(M,T,p,ds){const s=$('ts'),W=s.clientWidth,H=s.clientHeight,nar=W<520;const P={l:58,r:56,t:16,b:42};const T0=T*TT(M),p0=p*PP(M);
+const smin=-80,smax=Math.max(120,ds+90),Tlo=T-0.15*(T0-T)-10,Thi=T0+0.25*(T0-T)+12;const xs=scale(smin,smax,P.l,W-P.r),ys=scale(Tlo,Thi,H-P.b,P.t);
+let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="T-s diagram of static and stagnation states">`+axes(W,H,P,xs,ys,[smin,smax],[Math.round(Tlo),Math.round(Thi)],'Entropy s − s₁ (J/(kg·K))','Temperature T (K)',nar);
+const iso=(pp,col,dash,lab)=>{const pts=[];for(let i=0;i<=60;i++){const s1=smin+(smax-smin)*i/60;const Ti=T*Math.exp((s1+R*Math.log(pp/p))/cp);if(Ti>=Tlo&&Ti<=Thi)pts.push([xs(s1),ys(Ti),s1]);}let t='';if(pts.length){const e=pts[pts.length-1];t=`<text x="${Math.min(e[0]+4,W-P.r+4)}" y="${e[1]+4}" font-size="13" fill="${col}">${lab}</text>`;}return `<path d="${path(pts)}" stroke="${col}" fill="none" stroke-dasharray="${dash}"/>`+t;};
+const p02=p0*Math.exp(-ds/R);o+=iso(p,css('--mute'),'6 4','p')+iso(p0,css('--orange'),'7 4','p₀₁')+(ds>0.5?iso(p02,css('--orange'),'2 3','p₀₂'):'');
+o+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(T0)}" y2="${ys(T0)}" stroke="${css('--ink')}" stroke-dasharray="2 4"/><text x="${P.l+6}" y="${ys(T0)-6}" font-size="13" fill="${css('--ink')}">T₀ = ${f(T0,1)} K</text>`;
+o+=`<line x1="${xs(0)}" x2="${xs(0)}" y1="${ys(T)}" y2="${ys(T0)}" stroke="${css('--blue')}" stroke-width="3"/>`;
+o+=`<circle cx="${xs(0)}" cy="${ys(T)}" r="7" fill="${css('--ink')}"/><text x="${xs(0)+10}" y="${ys(T)+5}" font-size="14" font-weight="700" fill="${css('--ink')}">1 (static)</text>`;
+o+=`<circle cx="${xs(0)}" cy="${ys(T0)}" r="7" fill="${css('--orange')}"/><text x="${xs(0)+10}" y="${ys(T0)+18}" font-size="14" font-weight="700" fill="${css('--orange')}">01</text>`;
+if(ds>0.5)o+=`<circle cx="${xs(ds)}" cy="${ys(T0)}" r="7" fill="${css('--orange')}"/><text x="${xs(ds)+10}" y="${ys(T0)+18}" font-size="14" font-weight="700" fill="${css('--orange')}">02</text>`;
+s.innerHTML=o+'</svg>';}
+function run(){outs();const M=+$('M').value,T=+$('T').value,p=+$('p').value,ds=+$('ds').value;draw(M,T,p,ds);const T0=T*TT(M),p0=p*PP(M),rho=p*1e3/(R*T),a=Math.sqrt(g*R*T),r=Math.exp(-ds/R);
+const gs=[['T/T₀',1/TT(M),css('--blue')],['ρ/ρ₀',1/RR(M),css('--teal')],['p/p₀',1/PP(M),css('--orange')]];
+$('gauges').innerHTML=gs.map(([l,v,c])=>`<div class="gauge"><span>${l}</span><div class="tr"><i style="width:${v*100}%;background:${c}"></i></div><b>${f(v,4)}</b></div>`).join('');
+$('reads').innerHTML=[['big',f(T0,1)+' K','Stagnation temperature T₀ ('+f(T0-273.15,1)+' °C)'],['',f(p0,1)+' kPa','Stagnation pressure p₀₁'],['',f(rho*RR(M),3)+' kg/m³','Stagnation density ρ₀'],['',f(T0/1.2,1)+' K','Sonic temperature T*'],['',f(p0*0.52828,1)+' kPa','Sonic pressure p*'],['',f(M*a,0)+' m/s','Flow speed V'],['',f(p0*r,1)+' kPa','Downstream p₀₂ after the loss']].map(([c,b,l])=>`<div class="read ${c}"><b>${b}</b><span>${l}</span></div>`).join('');
+const v=$('verdict');if(ds<0.5){v.className='verdict ok';v.textContent='No loss: the flow could recover all of p₀.';}else{const lost=(1-r)*100;v.className=lost>10?'verdict bad':'verdict mid';v.textContent='A loss of Δs = '+f(ds,0)+' J/(kg·K) costs '+f(lost,1)+'% of the stagnation pressure. T₀ stays at '+f(T0,1)+' K.';}
+inv();}
+function inv(){const pr=+$('pr').value;if(!(pr>0&&pr<1)){$('invout').textContent='Enter a ratio between 0 and 1.';return;}const Mi=Math.sqrt(5*(Math.pow(1/pr,1/3.5)-1));$('invout').textContent='M = '+f(Mi,3)+(pr<0.52828?' (supersonic: below the sonic ratio 0.528)':' (subsonic)');}
+bind(['M','T','p','ds'],run);$('pr').addEventListener('input',inv);const ro=new ResizeObserver(run);ro.observe($('ts'));
+}
+</script></body></html>

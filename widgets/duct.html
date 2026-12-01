@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duct test checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 3 · Week 2, S5</p><h1>Duct test checker: is this reading possible?</h1><p class="lead">A technician reports the exit velocity of air in a constant-area duct. Set the inlet state, the reported exit velocity and any heat added. Mass, momentum, energy and the second law decide whether the reading can be real.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>Inlet and exit on a T–s diagram</h2><div class="fig" id="ts"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Inlet state 1</span><span><i style="background:var(--orange)"></i>Reported exit state 2</span><span><i style="background:var(--mute)"></i>Isobars p₁ and p₂</span></div>
+<h3 style="margin-top:16px">The four balances</h3><div id="bal" style="margin-top:8px"></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>The test</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="p1">Inlet pressure p₁ <output data-u=" kPa" data-d="0"></output></label><input id="p1" type="range" min="50" max="500" step="5" value="100"></div>
+<div class="knob"><label for="T1">Inlet temperature T₁ <output data-u=" K" data-d="0"></output></label><input id="T1" type="range" min="250" max="600" step="1" value="300"></div>
+<div class="knob"><label for="V1">Inlet velocity V₁ <output data-u=" m/s" data-d="0"></output></label><input id="V1" type="range" min="20" max="300" step="1" value="100"></div>
+<div class="knob"><label for="V2">Reported exit velocity V₂ <output data-u=" m/s" data-d="0"></output></label><input id="V2" type="range" min="20" max="400" step="1" value="200"></div>
+<div class="knob"><label for="q">Heat added q <output data-u=" kJ/kg" data-d="0"></output></label><input id="q" type="range" min="-50" max="300" step="1" value="0"></div>
+</div>
+<div class="card"><h2>Verdict</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Before you touch anything</h3><p>Air enters an insulated duct at 100 m/s. Friction acts on it. Will it leave faster or slower? Write your answer and one reason.</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>With q = 0, sweep V₂ from 20 to 300 m/s. Which readings pass all checks?</li><li>Find the V₂ where the wall force changes sign. What happens to Δs there?</li><li>Push V₂ up until a warning appears. What Mach number does the exit reach?</li><li>Add heat (q = 150 kJ/kg). Can the exit now be slower than the inlet?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why does friction speed up a subsonic flow in a constant-area duct? Why are the entropy check and the wall-force check two views of the same rule?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Steady 1D flow of air in a constant-area duct, perfect gas, no shaft work. Wall friction is physical only if it opposes the flow (Fw ≥ 0); entropy must rise at least by the heat added divided by the mean temperature.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const P=[{n:'Example 2.2 (a)',p1:100,T1:300,V1:100,V2:200,q:0},{n:'Example 2.2 (b)',p1:100,T1:300,V1:100,V2:50,q:0},{n:'HW2 problem 3',p1:200,T1:350,V1:150,V2:250,q:0},{n:'Heated duct',p1:200,T1:400,V1:80,V2:160,q:150}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['p1','T1','V1','V2','q'].forEach(k=>$(k).value=p[k]);clearPresets();b.setAttribute('aria-pressed','true');run();});
+function solve(){const p1=+$('p1').value*1e3,T1=+$('T1').value,V1=+$('V1').value,V2=+$('V2').value,q=+$('q').value*1e3;
+const r1=p1/(R*T1),T2=T1+(V1*V1-V2*V2)/(2*cp)+q/cp,r2=r1*V1/V2,p2=r2*R*T2,Fw=(p1+r1*V1*V1)-(p2+r2*V2*V2),ds=cp*Math.log(T2/T1)-R*Math.log(p2/p1),Tm=(T1+T2)/2;
+return{p1,T1,V1,V2,q,r1,T2,r2,p2,Fw,ds,need:q/Tm,M1:V1/Math.sqrt(g*R*T1),M2:T2>0?V2/Math.sqrt(g*R*T2):NaN};}
+function drawTS(c){const s=$('ts'),W=s.clientWidth,H=s.clientHeight,nar=W<520;const P={l:58,r:20,t:16,b:42};
+const smin=Math.min(0,c.ds)-60,smax=Math.max(0,c.ds)+60,Tlo=Math.min(c.T1,c.T2)-25,Thi=Math.max(c.T1,c.T2)+25;const xs=scale(smin,smax,P.l,W-P.r),ys=scale(Tlo,Thi,H-P.b,P.t);
+let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="T-s diagram of the inlet and exit states">`+axes(W,H,P,xs,ys,[smin,smax],[Tlo,Thi],'Entropy s − s₁ (J/(kg·K))','Temperature T (K)',nar);
+o+=`<rect x="${xs(smin)}" y="${P.t}" width="${xs(0)-xs(smin)}" height="${H-P.b-P.t}" fill="${css('--warn')}" opacity="${c.q>0?0.04:0.08}"/><text x="${xs(smin)+8}" y="${P.t+18}" font-size="13" fill="${css('--warn')}">${c.q>0?'':'Forbidden if adiabatic'}</text>`;
+const iso=(p,lab)=>{const pts=[];for(let i=0;i<=60;i++){const s1=smin+(smax-smin)*i/60;pts.push([xs(s1),ys(c.T1*Math.exp((s1+R*Math.log(p/c.p1))/cp))]);}return `<path d="${path(pts)}" stroke="${css('--mute')}" stroke-dasharray="6 4" fill="none"/>`;};
+o+=iso(c.p1)+iso(c.p2);
+o+=`<line x1="${xs(0)}" y1="${ys(c.T1)}" x2="${xs(c.ds)}" y2="${ys(c.T2)}" stroke="${css('--ink')}" stroke-width="1.5" stroke-dasharray="2 4"/>`;
+o+=`<circle cx="${xs(0)}" cy="${ys(c.T1)}" r="8" fill="${css('--blue')}"/><text x="${xs(0)-12}" y="${ys(c.T1)+5}" text-anchor="end" font-size="15" font-weight="700" fill="${css('--blue')}">1</text>`;
+o+=`<circle cx="${xs(c.ds)}" cy="${ys(c.T2)}" r="8" fill="${css('--orange')}"/><text x="${xs(c.ds)+12}" y="${ys(c.T2)+5}" font-size="15" font-weight="700" fill="${css('--orange')}">2</text>`;
+s.innerHTML=o+'</svg>';}
+function run(){outs();const c=solve();if(!(c.T2>0)){$('reads').innerHTML='';$('verdict').className='verdict bad';$('verdict').textContent='Impossible: the energy equation needs a negative temperature. Lower V₂ or add heat.';$('ts').innerHTML='';$('bal').innerHTML='';return;}drawTS(c);
+const rows=[['Mass','ρ₁V₁ = ρ₂V₂','ρ₂ = '+f(c.r2,3)+' kg/m³'],['Energy','h₁ + V₁²/2 + q = h₂ + V₂²/2','T₂ = '+f(c.T2,1)+' K'],['State','p₂ = ρ₂RT₂','p₂ = '+f(c.p2/1e3,1)+' kPa'],['Momentum','Fw/A = (p₁ + ρ₁V₁²) − (p₂ + ρ₂V₂²)','Fw/A = '+f(c.Fw/1e3,1)+' kPa']];
+$('bal').innerHTML='<table style="width:100%;border-collapse:collapse;font-size:14px" class="stack"><thead><tr><th style="text-align:left;padding:6px">Balance</th><th style="text-align:left;padding:6px">Equation</th><th style="text-align:right;padding:6px">Result</th></tr></thead><tbody>'+rows.map(r=>`<tr style="border-top:1px solid var(--line)"><td style="padding:6px;font-weight:600">${r[0]}</td><td style="padding:6px">${r[1]}</td><td style="padding:6px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">${r[2]}</td></tr>`).join('')+'</tbody></table>';
+const okS=c.ds>=c.need-0.5,okF=c.Fw>=-1;
+$('reads').innerHTML=[['',f(c.ds,0)+' J/(kg·K)','Entropy change Δs'+(c.q?' (needs ≥ '+f(c.need,0)+')':'')],['',f(c.Fw/1e3,1)+' kPa','Wall friction force ÷ area'],['',f(c.M1,2),'Inlet Mach number'],['',f(c.M2,2),'Exit Mach number']].map(([k,b,l])=>`<div class="read ${k}"><b>${b}</b><span>${l}</span></div>`).join('');
+const v=$('verdict');if(okS&&okF&&c.M2<1&&c.M1<1){v.className='verdict ok';v.textContent='Possible: entropy rises enough and the wall drags against the flow.';}else if(!okS&&!okF){v.className='verdict bad';v.textContent='Impossible twice over: entropy would fall and the wall would have to push the gas forward.';}else if(!okS){v.className='verdict bad';v.textContent='Impossible: entropy would fall below what the heat transfer allows.';}else if(!okF){v.className='verdict bad';v.textContent='Impossible: the wall would have to push the flow forward.';}else{v.className='verdict mid';v.textContent='Passes the checks, but the flow has crossed Mach 1. A constant-area duct cannot do that smoothly: see Fanno flow (S16–S18).';}}
+bind(['p1','T1','V1','V2','q'],run);const ro=new ResizeObserver(run);ro.observe($('ts'));
+}
+</script></body></html>

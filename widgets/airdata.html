@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Air-data computer simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.pfd{background:#0E1726;border-radius:12px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--orange)}
+table.cmp{width:100%;border-collapse:collapse;font-size:15px}.cmp th,.cmp td{padding:8px 6px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.cmp th:first-child,.cmp td:first-child{text-align:left;white-space:normal}
+.cmp td.err{color:var(--warn);font-weight:700}
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 6 · Week 3, S9 (Studio A)</p><h1>Air-data computer: from three probes to the cockpit</h1><p class="lead">Fly an airliner at any altitude, Mach number and temperature. The simulator makes the pitot, static and total-temperature readings, then turns them into what the pilots see. Block a probe and watch the numbers go wrong.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>Primary flight display</h2><div class="fig pfd" id="pfd"></div>
+<p class="note" style="margin:8px 0 0">Orange: what the air-data computer shows. Pale marks: the truth.</p>
+<h3 style="margin-top:16px">Indicated against true</h3><div style="overflow-x:auto"><table class="cmp stack" id="cmp"></table></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>Flight condition</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="fl">Altitude <output data-u="" data-d="0"></output></label><input id="fl" type="range" min="0" max="450" step="5" value="350"></div>
+<div class="knob"><label for="M">True Mach number <output data-u="" data-d="2"></output></label><input id="M" type="range" min="0.15" max="0.95" step="0.01" value="0.82"></div>
+<div class="knob"><label for="dT">Day temperature, ISA deviation <output data-u=" K" data-d="0"></output></label><input id="dT" type="range" min="-25" max="30" step="1" value="10"></div>
+</div>
+<div class="card ctrl"><h2>Probe faults</h2>
+<div class="knob"><label for="blk">Pitot blockage (share of p₀ − p lost) <output data-u=" %" data-d="0"></output></label><input id="blk" type="range" min="0" max="100" step="1" value="0"></div>
+<label class="chk"><input id="sfz" type="checkbox"> Static ports frozen at the current altitude</label>
+<div class="knob"><label for="r">TAT probe recovery factor r <output data-u="" data-d="2"></output></label><input id="r" type="range" min="0.8" max="1" step="0.01" value="1"></div>
+<label class="chk"><input id="bern" type="checkbox"> Computer uses incompressible Bernoulli</label>
+<div id="verdict" class="verdict"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>At FL350 and Mach 0.82, will the airspeed indicator (CAS) show more or less than the true airspeed? By roughly how much?</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Check your guess. Then climb from FL100 to FL400 at constant Mach. What happens to CAS and to TAS?</li><li>Tick "Bernoulli". How big is the error at cruise? At Mach 0.3?</li><li>Block the pitot by 30%. Which readings go wrong, and which stay right?</li><li>Freeze the static ports, then descend. What does the altimeter do? What does the airspeed do?</li><li>Set r = 0.97. Does it matter much?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why does the Mach number need only pressures? Which two independent data could warn a crew that the pitot is blocked?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Standard atmosphere to 20 km; perfect gas, γ = 1.4. CAS uses the compressible pitot relation with sea-level values; TAS = M × a. A frozen static port holds the pressure from the moment you tick the box. Teaching model, not a certified air-data algorithm.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const kt=0.514444,pSL=101325,aSL=Math.sqrt(g*R*288.15),rhoSL=1.225;
+function isa(h){if(h<=11000){const T=288.15-0.0065*h;return{T,p:pSL*Math.pow(T/288.15,5.25588)};}return{T:216.65,p:22632.06*Math.exp(-(h-11000)/6341.62)};}
+function palt(p){if(p>=22632.06)return 288.15/0.0065*(1-Math.pow(p/pSL,1/5.25588));return 11000-6341.62*Math.log(p/22632.06);}
+const cas=qc=>aSL*Math.sqrt(5*(Math.pow(qc/pSL+1,2/7)-1));
+const P=[{n:'Cruise, warm day',fl:350,M:0.82,dT:10},{n:'Cruise, standard day',fl:350,M:0.82,dT:0},{n:'Climb at FL150',fl:150,M:0.6,dT:0},{n:'Approach',fl:20,M:0.22,dT:5},{n:'High cruise',fl:410,M:0.85,dT:-5}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['fl','M','dT'].forEach(k=>$(k).value=p[k]);clearPresets();b.setAttribute('aria-pressed','true');run();});
+let frozen=null;$('sfz').addEventListener('change',()=>{frozen=$('sfz').checked?truth().p:null;run();});
+function truth(){const h=+$('fl').value*30.48,s=isa(h),T=s.T+ +$('dT').value,M=+$('M').value,a=Math.sqrt(g*R*T);const p0=s.p*PP(M),T0=T*TT(M);return{h,p:s.p,T,M,a,V:M*a,p0,T0,qc:p0-s.p,cas:cas(p0-s.p)};}
+function indicated(t){const ps=frozen??t.p,blk=+$('blk').value/100,p0m=ps+(t.p0-ps)*(1-blk);const r=+$('r').value,TATm=t.T*(1+0.2*r*t.M*t.M);const qcm=Math.max(0,p0m-ps);
+let M;if($('bern').checked){M=Math.sqrt(2*qcm/(1.4*ps));}else M=Math.sqrt(5*(Math.pow(qcm/ps+1,2/7)-1));const SAT=TATm/TT(M),V=M*Math.sqrt(g*R*SAT);
+const CAS=$('bern').checked?Math.sqrt(2*qcm/rhoSL):cas(qcm);return{h:palt(ps),M,SAT,TAT:TATm,V,cas:CAS};}
+function tape(o,x,w,H,val,tru,lo,hi,step,lab,fmt){const y0=H/2,ppu=(H*0.8)/(hi-lo);let s=`<rect x="${x}" y="${H*0.08}" width="${w}" height="${H*0.84}" rx="8" fill="#16233A"/>`;
+for(let v=Math.ceil((val-(hi-lo)/2)/step)*step;v<=val+(hi-lo)/2;v+=step){const y=y0-(v-val)*ppu;if(y<H*0.1||y>H*0.9)continue;s+=`<line x1="${x+w-14}" x2="${x+w}" y1="${y}" y2="${y}" stroke="#7F93AE"/><text x="${x+w-18}" y="${y+5}" fill="#C9D4E3" font-size="14" text-anchor="end">${fmt(v)}</text>`;}
+const yt=y0-(tru-val)*ppu;if(yt>H*0.1&&yt<H*0.9)s+=`<rect x="${x}" y="${yt-3}" width="${w}" height="6" fill="#7FB0EE" opacity="0.7"/>`;
+s+=`<rect x="${x-4}" y="${y0-18}" width="${w+8}" height="36" rx="6" fill="#0E1726" stroke="#F0A35A" stroke-width="2.5"/><text x="${x+w/2}" y="${y0+7}" fill="#F0A35A" font-size="20" font-weight="700" text-anchor="middle">${fmt(val)}</text>`;
+s+=`<text x="${x+w/2}" y="${H*0.05+6}" fill="#C9D4E3" font-size="13" text-anchor="middle">${lab}</text>`;return o+s;}
+function pfd(t,i){const s=$('pfd'),W=s.clientWidth,H=s.clientHeight,w=Math.min(110,W*0.22);let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Primary flight display with airspeed and altitude tapes">`;
+o=tape(o,14,w,H,i.cas/kt,t.cas/kt,0,120,10,'CAS (kt)',v=>Math.round(v));o=tape(o,W-14-w,w,H,i.h/0.3048,t.h/0.3048,0,4000,500,'Altitude (ft)',v=>Math.round(v/100)*100);
+const cx=W/2,cy=H/2;o+=`<rect x="${cx-90}" y="${cy-70}" width="180" height="140" rx="10" fill="#16233A"/><text x="${cx}" y="${cy-38}" fill="#C9D4E3" font-size="14" text-anchor="middle">Mach</text><text x="${cx}" y="${cy-2}" fill="#F0A35A" font-size="30" font-weight="700" text-anchor="middle">${f(i.M,3)}</text><text x="${cx}" y="${cy+24}" fill="#7FB0EE" font-size="14" text-anchor="middle">true ${f(t.M,3)}</text><text x="${cx}" y="${cy+50}" fill="#C9D4E3" font-size="13" text-anchor="middle">TAS ${Math.round(i.V/kt)} kt · SAT ${f(i.SAT-273.15,1)} °C</text>`;
+s.innerHTML=o+'</svg>';}
+function run(){outs();const fl=+$('fl').value;$('fl').parentElement.querySelector('output').textContent=fl<180?Math.round(fl*100).toLocaleString('en-US')+' ft':'FL'+String(fl).padStart(3,'0');
+const t=truth(),i=indicated(t);pfd(t,i);
+const rows=[['Mach number',f(i.M,3),f(t.M,3),i.M/t.M-1],['Calibrated airspeed (kt)',f(i.cas/kt,0),f(t.cas/kt,0),i.cas/t.cas-1],['True airspeed (kt)',f(i.V/kt,0),f(t.V/kt,0),i.V/t.V-1],['Static air temperature (°C)',f(i.SAT-273.15,1),f(t.T-273.15,1),(i.SAT-t.T)/t.T],['Total air temperature (°C)',f(i.TAT-273.15,1),f(t.T0-273.15,1),0],['Pressure altitude (ft)',f(i.h/0.3048,0),f(t.h/0.3048,0),(i.h-t.h)/Math.max(t.h,300)]];
+$('cmp').innerHTML='<thead><tr><th>Quantity</th><th>Shown</th><th>True</th><th>Error</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${Math.abs(r[3])>0.02?'err':''}">${r[3]>=0?'+':''}${f(r[3]*100,1)} %</td></tr>`).join('')+'</tbody>';
+const e=Math.abs(i.V/t.V-1),v=$('verdict');if(e<0.005&&Math.abs(i.h-t.h)<30){v.className='verdict ok';v.textContent='Air data good: shown values match the truth.';}else if(e<0.03&&Math.abs(i.h-t.h)<150){v.className='verdict mid';v.textContent='Small errors: worth a crew cross-check.';}else{v.className='verdict bad';v.textContent='Unreliable airspeed: shown TAS is '+f((i.V/t.V-1)*100,1)+'% off. Cross-check GPS ground speed and attitude with thrust.';}}
+bind(['fl','M','dT','blk','r'],run);$('bern').addEventListener('change',run);const ro=new ResizeObserver(run);ro.observe($('pfd'));
+}
+</script></body></html>
