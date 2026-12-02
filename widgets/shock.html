@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Normal shock explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.gauge{display:grid;grid-template-columns:5.2em minmax(0,1fr) 4.8em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.gauge .tr{height:14px;border-radius:7px;background:var(--soft);overflow:hidden}.gauge .tr i{display:block;height:100%;border-radius:7px}
+.gauge b{text-align:right;font-variant-numeric:tabular-nums}
+.sch{position:relative;height:150px;margin-bottom:10px}.sch>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{min-height:340px}
+.gas{display:flex;gap:8px;flex-wrap:wrap}.gas button{font-size:14px;min-height:40px}.gas button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 8 · Week 4, S10–S11</p><h1>Normal shock explorer: the jump the equations allow</h1><p class="lead">Set the upstream Mach number and state. The same mass, momentum and energy equations as S5 give a second solution: a sudden jump to subsonic flow. Watch the pressure, temperature and entropy rise. Then try a "shock" in subsonic flow and see which law forbids it.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>The shock, and states 1 and 2 on T–s</h2>
+<div class="sch" id="sch"></div>
+<div class="fig" id="ts"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Fanno line (same mass flux and T₀)</span><span><i style="background:var(--teal)"></i>Rayleigh line (same mass flux and p + ρV²)</span><span><i style="background:var(--orange)"></i>Shock: 1 → 2</span></div>
+<h3 style="margin-top:16px">Downstream ÷ upstream</h3><div id="gauges"></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>Upstream flow</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="M">Upstream Mach number M₁ <output data-u="" data-d="2"></output></label><input id="M" type="range" min="0.3" max="5" step="0.01" value="2"></div>
+<div class="knob"><label for="T">Static temperature T₁ <output data-u=" K" data-d="1"></output></label><input id="T" type="range" min="100" max="500" step="0.5" value="216.5"></div>
+<div class="knob"><label for="p">Static pressure p₁ <output data-u=" kPa" data-d="1"></output></label><input id="p" type="range" min="1" max="200" step="0.1" value="22.6"></div>
+<div><p class="note" style="margin:0 0 6px">Gas</p><div class="gas" id="gas"><button type="button" data-g="1.4" data-r="287" aria-pressed="true">Air, γ = 1.4</button><button type="button" data-g="1.667" data-r="2077" aria-pressed="false">Helium, γ = 1.67</button><button type="button" data-g="1.289" data-r="188.9" aria-pressed="false">CO₂, γ = 1.29</button></div></div>
+</div>
+<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A normal shock stands in a Mach 3 flow. What fraction of the stagnation pressure survives it: about 95%, 70% or 33%?</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Set M₁ = 3 and check your guess. Did T₀ change?</li><li>Slide M₁ from 1 to 5. Can M₂ ever be supersonic? What value does it approach?</li><li>Click "Fighter inlet, Mach 1.6". How much p₀ does a simple pitot intake lose?</li><li>Click "Expansion shock?". Read Δs. Which law forbids it?</li><li>Switch to helium at M₁ = 2. What changes, and what does not?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why is the shock the second crossing point of the Fanno and Rayleigh lines? Why do weak shocks (M₁ near 1) lose almost no stagnation pressure, while strong ones lose most of it?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Calorically perfect gas, steady flow, constant area, no heat or work across the shock. Air γ = 1.4, R = 287; helium γ = 5/3, R = 2077; CO₂ γ = 1.289, R = 188.9 J/(kg·K) (Çengel &amp; Boles Table A-2, 300 K). Δs = cp ln(T₂/T₁) − R ln(p₂/p₁) = −R ln(p₀₂/p₀₁).</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+let G=1.4,Rg=287;
+const P=[{n:'Fighter inlet, Mach 1.6',M:1.6,T:216.5,p:22.6},{n:'Wind tunnel, Mach 2.5',M:2.5,T:133.5,p:29.5},{n:'Mach 3 flow',M:3,T:216.5,p:10},{n:'Weak shock, Mach 1.1',M:1.1,T:288,p:101.3},{n:'Capsule nose, Mach 5',M:5,T:230,p:2.5},{n:'Expansion shock?',M:0.6,T:300,p:100}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['M','T','p'].forEach(k=>$(k).value=p[k]);clearPresets();b.setAttribute('aria-pressed','true');run();});
+$('gas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G=+b.dataset.g;Rg=+b.dataset.r;$('gas').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));run();});
+function ns(M){const g=G;const M2=Math.sqrt((1+(g-1)/2*M*M)/(g*M*M-(g-1)/2));const p21=1+2*g/(g+1)*(M*M-1);const r21=(g+1)*M*M/((g-1)*M*M+2);const T21=p21/r21;const p0r=Math.pow(r21,g/(g-1))*Math.pow(1/p21,1/(g-1));return{M2,p21,r21,T21,p0r};}
+// Fanno and Rayleigh lines through state 1, as T/T1 and (s - s1) for Mach number m
+function fanno(m,M1){const g=G,c=Rg*g/(g-1);const t=(2+(g-1)*M1*M1)/(2+(g-1)*m*m);const pr=(M1/m)*Math.sqrt(t);return[c*Math.log(t)-Rg*Math.log(pr),t];}
+function rayl(m,M1){const g=G,c=Rg*g/(g-1);const pr=(1+g*M1*M1)/(1+g*m*m);const t=pr*pr*m*m/(M1*M1);return[c*Math.log(t)-Rg*Math.log(pr),t];}
+function sch(M1,d,ok){const s=$('sch'),W=s.clientWidth,H=s.clientHeight;const x0=W*0.5;const ink=css('--ink'),bl=css('--blue'),or=css('--orange'),mu=css('--mute');
+const L1=Math.min(W*0.36,40+M1*40),L2=Math.max(18,L1*(ok?1/d.r21:1));let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Normal shock with upstream and downstream arrows"><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${bl}"/></marker></defs>`;
+for(const y of [40,75,110]){o+=`<line x1="${x0-24-L1}" y1="${y}" x2="${x0-24}" y2="${y}" stroke="${bl}" stroke-width="3" marker-end="url(#ah)"/><line x1="${x0+24}" y1="${y}" x2="${x0+24+L2}" y2="${y}" stroke="${bl}" stroke-width="3" marker-end="url(#ah)"/>`;}
+o+=`<rect x="${x0-4}" y="14" width="8" height="${H-28}" rx="3" fill="${ok?or:css('--warn')}" opacity="${ok?1:0.45}"/>`;
+o+=`<text x="12" y="22" font-size="14" font-weight="700" fill="${ink}">1 · M₁ = ${f(M1,2)}</text><text x="${W-12}" y="22" font-size="14" font-weight="700" fill="${ink}" text-anchor="end">2 · M₂ = ${f(d.M2,3)}</text>`;
+o+=`<text x="12" y="${H-8}" font-size="13" fill="${mu}">p₁, T₁, ρ₁</text><text x="${W-12}" y="${H-8}" font-size="13" fill="${mu}" text-anchor="end">p₂ = ${f(d.p21,2)} p₁ · T₂ = ${f(d.T21,2)} T₁</text>`;
+s.innerHTML=o+'</svg>';}
+function ts(M1,d){const s=$('ts'),W=s.clientWidth,H=s.clientHeight,nar=W<520;const P={l:62,r:24,t:16,b:42};
+const mmax=Math.max(M1,d.M2)*1.25+0.3,mmin=Math.min(M1,d.M2,0.35)*0.8;const F=[],Rl=[];for(let i=0;i<=200;i++){const m=mmin+(mmax-mmin)*i/200;F.push(fanno(m,M1));Rl.push(rayl(m,M1));}
+const ds2=fanno(d.M2,M1)[0],t2=d.T21;const allS=[0,ds2,...F.map(q=>q[0]),...Rl.map(q=>q[0])],allT=[1,t2,...F.map(q=>q[1]),...Rl.map(q=>q[1])];
+let smin=Math.min(0,ds2)-60,smax=Math.max(0,ds2)+60;smin=Math.max(smin,Math.min(...allS));smax=Math.min(smax+120,Math.max(...allS));if(smax-smin<120){smax=smin+120;}
+let Tlo=Math.min(1,t2)*0.7,Thi=Math.max(1,t2)*1.25;const xs=scale(smin,smax,P.l,W-P.r),ys=scale(Tlo,Thi,H-P.b,P.t);
+const clip=pts=>{const segs=[];let cur=[];for(const q of pts){if(q[0]>=smin&&q[0]<=smax&&q[1]>=Tlo&&q[1]<=Thi)cur.push([xs(q[0]),ys(q[1])]);else if(cur.length){segs.push(cur);cur=[];}}if(cur.length)segs.push(cur);return segs.map(path).join(' ');};
+let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="T-s diagram with Fanno and Rayleigh lines and the shock states">`+axes(W,H,P,xs,ys,[smin,smax],[+(Tlo.toFixed(2)),+(Thi.toFixed(2))],'Entropy s − s₁ (J/(kg·K))','Temperature T/T₁',nar);
+o+=`<path d="${clip(F)}" stroke="${css('--blue')}" stroke-width="2.5" fill="none"/><path d="${clip(Rl)}" stroke="${css('--teal')}" stroke-width="2.5" fill="none"/>`;
+o+=`<line x1="${xs(0)}" y1="${ys(1)}" x2="${xs(ds2)}" y2="${ys(t2)}" stroke="${ds2>=-0.01?css('--orange'):css('--warn')}" stroke-width="3" stroke-dasharray="${ds2>=-0.01?'':'6 4'}"/>`;
+o+=`<circle cx="${xs(0)}" cy="${ys(1)}" r="7" fill="${css('--ink')}"/><text x="${xs(0)-10}" y="${ys(1)+5}" font-size="14" font-weight="700" fill="${css('--ink')}" text-anchor="end">1</text>`;
+o+=`<circle cx="${xs(ds2)}" cy="${ys(t2)}" r="7" fill="${ds2>=-0.01?css('--orange'):css('--warn')}"/><text x="${xs(ds2)+10}" y="${ys(t2)+5}" font-size="14" font-weight="700" fill="${css('--ink')}">2</text>`;
+s.innerHTML=o+'</svg>';}
+function run(){outs();const M1=+$('M').value,T1=+$('T').value,p1=+$('p').value;const g=G,cpg=Rg*g/(g-1);
+const d=ns(M1);const ds=-Rg*Math.log(d.p0r);const ok=M1>1.0005,weak=Math.abs(M1-1)<=0.0005;
+sch(M1,d,ok||weak);ts(M1,d);
+const a1=Math.sqrt(g*Rg*T1),V1=M1*a1,T2=T1*d.T21,V2=d.M2*Math.sqrt(g*Rg*T2),T0=T1*(1+(g-1)/2*M1*M1),as2=2*g/(g+1)*Rg*T0;
+const gs=[['p₂/p₁',d.p21,css('--orange')],['ρ₂/ρ₁',d.r21,css('--teal')],['T₂/T₁',d.T21,css('--blue')],['p₀₂/p₀₁',d.p0r,css('--ink')]];const mx=Math.max(...gs.map(q=>q[1]),1);
+$('gauges').innerHTML=gs.map(([l,v,c])=>`<div class="gauge"><span>${l}</span><div class="tr"><i style="width:${Math.min(100,v/mx*100)}%;background:${c}"></i></div><b>${f(v,4)}</b></div>`).join('');
+$('reads').innerHTML=[['big',f(d.M2,4),'Downstream Mach number M₂'],['',f(p1*d.p21,1)+' kPa','Downstream pressure p₂'],['',f(T2,1)+' K','Downstream temperature T₂'],['',f(V1,0)+' → '+f(V2,0),'Speed V₁ → V₂ (m/s)'],['',f(ds,1),'Entropy rise Δs (J/(kg·K))'],['',f(V1*V2/1000,2),'V₁V₂ (km²/s²)'],['',f(as2/1000,2),'a*² (km²/s²): Prandtl check']].map(([c,b,l])=>`<div class="read ${c}"><b>${b}</b><span>${l}</span></div>`).join('');
+const v=$('verdict');
+if(weak){v.className='verdict mid';v.textContent='M₁ = 1: no jump at all. The two solutions meet, and nothing changes.';}
+else if(!ok){v.className='verdict bad';v.textContent='Impossible. The equations give M₂ = '+f(d.M2,2)+' and p₂/p₁ = '+f(d.p21,3)+', but Δs = '+f(ds,1)+' J/(kg·K) < 0 in an adiabatic process. The second law forbids an expansion shock.';}
+else{const lost=(1-d.p0r)*100;v.className=lost>30?'verdict bad':lost>5?'verdict mid':'verdict ok';v.textContent='Allowed: Δs = '+f(ds,1)+' J/(kg·K) > 0. The shock keeps T₀ = '+f(T0,1)+' K but costs '+f(lost,1)+'% of p₀.';}}
+bind(['M','T','p'],run);const ro=new ResizeObserver(run);ro.observe($('ts'));
+}
+</script></body></html>

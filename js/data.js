@@ -35,6 +35,14 @@ export const COURSE = {
   "airdata": {
    "name": "Air-data computer simulator",
    "file": "widgets/airdata.html"
+  },
+  "shock": {
+   "name": "Normal shock explorer",
+   "file": "widgets/shock.html"
+  },
+  "pitot": {
+   "name": "Supersonic pitot probe lab",
+   "file": "widgets/pitot.html"
   }
  },
  "sessions": [
@@ -294,12 +302,12 @@ export const COURSE = {
      "Widget lab: Brayton cycle lab"
     ],
     [
-     9,
-     "active",
-     "Pair problem"
+     10,
+     "quiz",
+     "Practice quiz (not graded): HW1-style tank and intake"
     ],
     [
-     4,
+     3,
      "active",
      "Real world chart"
     ],
@@ -548,9 +556,9 @@ export const COURSE = {
      "Talk 2: a versus T; M as an energy ratio"
     ],
     [
-     9,
-     "active",
-     "Pair problem: the flowmeter"
+     10,
+     "quiz",
+     "Quiz 1: HW2 problems 2 and 3, new numbers"
     ],
     [
      12,
@@ -694,9 +702,14 @@ export const COURSE = {
    "exit": "A long insulated pipe carries air with T₀ = 300 K. Gauges read p₀ = 500 kPa at the inlet and 400 kPa at the outlet. Find the entropy rise. Can the user downstream get the lost pressure back for free?",
    "plan": [
     [
-     15,
+     10,
      "quiz",
-     "Quiz 1 (S4–S7)"
+     "Quiz 2: HW3 problems 1 and 4, new numbers"
+    ],
+    [
+     3,
+     "talk",
+     "Quiz answers, right after collection"
     ],
     [
      3,
@@ -709,7 +722,7 @@ export const COURSE = {
      "Talk: T–s with stagnation states; the loss relation"
     ],
     [
-     8,
+     10,
      "active",
      "Widget lab: stagnation loss on the explorer"
     ],
@@ -809,6 +822,260 @@ export const COURSE = {
    ],
    "widget": "airdata",
    "deck": "slides/week3.pdf#page=25"
+  },
+  {
+   "id": "S10",
+   "week": 4,
+   "day": "Mon",
+   "title": "Normal shocks I: the equations and their solution",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "Air at Mach 2 passes through a normal shock. Just downstream, the flow is…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Still supersonic, a little slower"
+      },
+      {
+       "k": "B",
+       "t": "Subsonic"
+      },
+      {
+       "k": "C",
+       "t": "Exactly sonic"
+      },
+      {
+       "k": "D",
+       "t": "At rest"
+      }
+     ]
+    }
+   ],
+   "exit": "A normal shock stands in air at M₁ = 1.5. Find M₂ and p₂/p₁ from the table, and say what happens to T₀.",
+   "plan": [
+    [
+     1,
+     "admin",
+     "Collect HW3"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: behind a Mach 2 shock"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: what a shock is; the three equations"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     12,
+     "active",
+     "Widget lab: normal shock explorer"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 2: the solution and the normal-shock table"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: a fighter’s normal-shock inlet"
+    ],
+    [
+     4,
+     "active",
+     "Real world: F-16 inlet"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     1,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "shock",
+   "deck": "slides/week4.pdf#page=2"
+  },
+  {
+   "id": "S11",
+   "week": 4,
+   "day": "Wed",
+   "title": "Normal shocks II: why shocks only compress",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "The S5 equations also allow a jump from M₁ = 0.6 to M₂ = 1.88, with the pressure falling. Why does nature never do it?",
+     "options": [
+      {
+       "k": "A",
+       "t": "It breaks conservation of mass"
+      },
+      {
+       "k": "B",
+       "t": "It breaks conservation of energy"
+      },
+      {
+       "k": "C",
+       "t": "It breaks the second law"
+      },
+      {
+       "k": "D",
+       "t": "It does happen, but rarely"
+      }
+     ]
+    }
+   ],
+   "exit": "Why can’t a normal shock form in a pipe flow at M = 0.8? Give the law and one number.",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: the expansion jump"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: the Prandtl relation"
+    ],
+    [
+     2,
+     "active",
+     "Turn and talk: which side is supersonic?"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 2: entropy jump; poll answer; weak shocks"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: expansion shocks, helium and T–s"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: a wind tunnel’s shock"
+    ],
+    [
+     5,
+     "active",
+     "Real world: faster inlets"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     2,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "shock",
+   "deck": "slides/week4.pdf#page=14"
+  },
+  {
+   "id": "S12",
+   "week": 4,
+   "day": "Fri",
+   "title": "Normal shocks III: the supersonic pitot probe",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A pitot probe on an aircraft at Mach 2 reads a stagnation pressure. Compared with the free stream’s p₀₁, the reading is…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Equal to p₀₁"
+      },
+      {
+       "k": "B",
+       "t": "Lower than p₀₁"
+      },
+      {
+       "k": "C",
+       "t": "Higher than p₀₁"
+      },
+      {
+       "k": "D",
+       "t": "It depends on altitude"
+      }
+     ]
+    }
+   ],
+   "exit": "A pitot probe and static port in a supersonic stream read p₀₂/p₁ = 5.64. What is the Mach number?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: what a Mach 2 probe reads"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: the probe and the Rayleigh pitot formula"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     12,
+     "active",
+     "Widget lab: supersonic pitot probe lab"
+    ],
+    [
+     5,
+     "talk",
+     "Talk 2: inverting the formula; a worked example"
+    ],
+    [
+     10,
+     "quiz",
+     "Quiz 3: HW4 problems 1 and 3, new numbers"
+    ],
+    [
+     4,
+     "active",
+     "Real world: NACA Report 1135"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Week summary"
+    ]
+   ],
+   "widget": "pitot",
+   "deck": "slides/week4.pdf#page=26"
   }
  ]
 };
