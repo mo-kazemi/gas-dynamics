@@ -25,18 +25,21 @@ export async function pageInit(current) {
   document.title = (document.title ? document.title + " · " : "") + COURSE.course.title;
   const nav = [["index.html", "Home"], ["widgets.html", "Widgets"], ["leaderboard.html", "Leaderboard"], ["me.html", "My record"]];
   const who = h("div", { class: "whoami" });
+  const navEl = h("nav", {}, nav.map(([f, t]) => h("a", { href: f, "aria-current": f === current ? "page" : null }, t)));
+  const dashLink = h("a", { href: "instructor.html", class: "dash-link", "aria-current": current === "instructor.html" ? "page" : null }, "Dashboard");
   const head = h("header", { class: "top" }, h("div", { class: "wrap" },
     h("a", { class: "brand", href: "index.html" }, `${COURSE.course.code} · ${COURSE.course.title}`),
-    h("nav", {}, nav.map(([f, t]) => h("a", { href: f, "aria-current": f === current ? "page" : null }, t))), who));
+    navEl, who));
   document.body.prepend(head);
   if (b.mode === "demo") head.after(h("div", { class: "demo-bar" }, h("div", { class: "wrap" },
     "Demo mode: answers are stored in this browser only. Open a second tab to act as another student. ",
     h("a", { href: "instructor.html" }, "Instructor view"), " · ",
     h("a", { href: "#", onclick: e => { e.preventDefault(); if (confirm("Erase all demo data?")) { b.resetDemo(); location.reload(); } } }, "Reset demo"))));
   document.body.append(h("footer", {}, h("div", { class: "wrap" },
-    `${COURSE.course.title} · ${COURSE.course.term} · `, h("a", { href: "instructor.html" }, "Instructor"))));
+    `${COURSE.course.title} · ${COURSE.course.term} · `, h("a", { href: "instructor.html" }, "Instructor dashboard"))));
   b.onAuth(u => {
     fill(who, );
+    if (u && u.instructor) { if (!dashLink.isConnected) navEl.append(dashLink); } else dashLink.remove();
     if (u) who.append(h("span", {}, u.instructor ? "Instructor" : `Signed in as ${u.nick}`), h("button", { class: "secondary", onclick: async () => { await b.signOut(); location.reload(); } }, "Sign out"));
   });
   await b.ready();

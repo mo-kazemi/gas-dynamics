@@ -21,17 +21,35 @@ for (const s of COURSE.sessions) {
   });
 }
 
+// Instructor shortcut: shown only to the signed-in instructor
+const instrCard = h("div");
+b.onAuth(u => {
+  fill(instrCard, );
+  if (!u || !u.instructor) return;
+  const sel = h("select", { style: "width:auto; max-width:100%" }, COURSE.sessions.map(s => h("option", { value: s.id }, `${s.id} · ${s.title}`)));
+  try { const last = localStorage.getItem("gd-last-session"); if (last) sel.value = last; } catch (e) {}
+  const go = p => { try { localStorage.setItem("gd-last-session", sel.value); } catch (e) {} location.href = `instructor.html?s=${sel.value}${p ? "&projector=1" : ""}`; };
+  instrCard.append(h("div", { class: "card", style: "border-color:var(--navy)" },
+    h("p", { class: "eyebrow" }, "Instructor"),
+    h("h3", {}, "Run a session"),
+    h("div", { class: "row" }, sel,
+      h("button", { onclick: () => go(false) }, "Open dashboard"),
+      h("button", { class: "secondary", onclick: () => go(true) }, "Projector view"))));
+});
+
 const weeks = [...new Set(COURSE.sessions.map(s => s.week))];
 fill(app, 
   h("p", { class: "eyebrow" }, `${c.code} · ${c.term}`),
   h("h1", {}, c.title),
   h("p", { class: "muted" }, "Sessions are short talks plus things you do: a warm-up poll, a widget lab, a pair problem and an exit ticket. Bring a phone or laptop to every class."),
+  instrCard,
   liveCard,
   h("div", { class: "row" },
     h("a", { class: "btn", href: c.syllabus, target: "_blank", rel: "noopener" }, "Syllabus"),
     h("a", { class: "btn secondary", href: "widgets.html" }, "All widgets"),
     h("a", { class: "btn secondary", href: "leaderboard.html" }, "Leaderboard"),
     h("a", { class: "btn secondary", href: "me.html" }, "My record")),
+  h("p", { class: "small muted" }, "Instructor? ", h("a", { href: "instructor.html" }, "Open the dashboard"), "."),
   h("h2", {}, "Schedule"),
   weeks.map(w => h("div", {},
     h("h3", { style: "margin-top:18px" }, `Week ${w}`),

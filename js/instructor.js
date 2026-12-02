@@ -33,7 +33,10 @@ async function storeKeys(obj) {
 await loadKeys();
 
 // ---------------------------------------------------------------- layout
-let sid = qs("s") || COURSE.sessions[0].id;
+let sid = qs("s");
+try { sid = sid || localStorage.getItem("gd-last-session"); } catch (e) {}
+if (!COURSE.sessions.some(s => s.id === sid)) sid = COURSE.sessions[0].id;
+try { localStorage.setItem("gd-last-session", sid); } catch (e) {}
 const projector = qs("projector") === "1";
 if (projector) document.body.classList.add("projector");
 const sel = h("select", { onchange: () => { location.search = `?s=${sel.value}` + (projector ? "&projector=1" : ""); } },

@@ -99,3 +99,4 @@ body.projector .podium .p { font-size: 28px; }
 .hidden { display: none !important; }
 footer { color: var(--muted); font-size: 14px; padding: 24px 0 40px; border-top: 1px solid var(--line); }
 @media (max-width: 560px) { body { font-size: 16px; } .card { padding: 16px; } header.top nav a { padding: 6px 8px; font-size: 14px; } }
+header.top nav a.dash-link { background: var(--orange); color: #fff; } header.top nav a.dash-link:hover { filter: brightness(1.1); }
