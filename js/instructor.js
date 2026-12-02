@@ -1,4 +1,4 @@
-import { pageInit, fill, h, $, COURSE, qs, sessionById, bars, podium, itemPoints, tally, SCORING, fmtDate } from "./app.js?v=20261201215304";
+import { pageInit, fill, h, $, COURSE, qs, sessionById, bars, podium, itemPoints, tally, SCORING, fmtDate } from "./app.js?v=20261202182507";
 
 const b = await pageInit("instructor.html");
 const app = $("#app");
@@ -31,13 +31,21 @@ async function loadKeys() {
 async function storeKeys(obj) {
   const keys = obj.keys || obj.homework || obj.solutions ? obj.keys || {} : obj;
   for (const [sid, k] of Object.entries(keys)) { await b.set("keys/" + sid, k, false); KEYS[sid] = k; }
-  for (const [id, v] of Object.entries(obj.homework || {})) { await b.set("homework/" + id, v, false); HWC[id] = true; }
-  for (const [id, v] of Object.entries(obj.solutions || {})) { await b.set("hwsol/" + id, v, false); HWS[id] = true; }
+  try {
+    for (const [id, v] of Object.entries(obj.homework || {})) { await b.set("homework/" + id, v, false); HWC[id] = true; }
+    for (const [id, v] of Object.entries(obj.solutions || {})) { await b.set("hwsol/" + id, v, false); HWS[id] = true; }
+  } catch (e) {
+    HW_RULES_OK = false;
+    alert("The answer keys loaded, but Firebase refused the homework text. Publish the new firestore.rules (Firebase console → Databases & Storage → Firestore → Rules → Publish), then load the file again.");
+  }
 }
 const HWC = {}, HWS = {};
+let HW_RULES_OK = true;   // false until the homework rules are published in Firebase
 for (const hw of COURSE.homework || []) {
-  if (await b.get("homework/" + hw.id)) HWC[hw.id] = true;
-  if (await b.get("hwsol/" + hw.id)) HWS[hw.id] = true;
+  try {
+    if (await b.get("homework/" + hw.id)) HWC[hw.id] = true;
+    if (await b.get("hwsol/" + hw.id)) HWS[hw.id] = true;
+  } catch (e) { HW_RULES_OK = false; break; }
 }
 await loadKeys();
 
@@ -251,7 +259,8 @@ function renderHW() {
   const hws = COURSE.homework || [];
   const row = hw => {
     const s = HWST[hw.id] || {};
-    const flip = (k) => b.set("hwstate/main", { [hw.id]: { released: !!s.released, sol: !!s.sol, [k]: !s[k] } });
+    const flip = (k) => b.set("hwstate/main", { [hw.id]: { released: !!s.released, sol: !!s.sol, [k]: !s[k] } })
+      .catch(() => alert("Firebase refused the change. Publish the new firestore.rules (Firebase console → Databases & Storage → Firestore → Rules → Publish) and try again."));
     return h("tr", {},
       h("td", {}, h("b", {}, hw.id), " ", hw.title),
       h("td", { class: "small" }, `${fmtDate(hw.outDate)} → ${fmtDate(hw.dueDate)}`),
@@ -260,6 +269,7 @@ function renderHW() {
       h("td", {}, h("button", { class: "secondary", disabled: (!HWS[hw.id] || !s.released) && !s.sol, onclick: () => flip("sol") }, s.sol ? "Hide answers" : "Release answers")));
   };
   fill(hwHost, h("div", { class: "card" }, h("p", { class: "eyebrow" }, "Homework"),
+    HW_RULES_OK ? null : h("p", { style: "font-weight:600; color:var(--bad)" }, "Homework release is off until you publish the new firestore.rules in Firebase (Databases & Storage → Firestore → Rules → Publish). Then reload this page and load instructor-data.json."),
     h("p", { class: "small" }, "Students see a set on the Homework page as soon as you release it, and its answers only when you release those. Until then the text stays where only you can read it. ",
       h("a", { href: "homework.html", target: "_blank" }, "Open the student Homework page")),
     h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Set", "Out → due", "Content", "Students", "Answers"].map(t => h("th", {}, t)))),
