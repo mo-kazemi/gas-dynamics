@@ -43,6 +43,23 @@ service cloud.firestore {
       allow write: if isInstructor();
     }
 
+    // Homework: release flags are public; a set's text and its answers can be read
+    // only after the instructor releases them.
+    match /hwstate/{doc} {
+      allow read: if true;
+      allow write: if isInstructor();
+    }
+    match /homework/{hw} {
+      allow read: if isInstructor()
+        || get(/databases/$(database)/documents/hwstate/main).data.get(hw, {}).get('released', false) == true;
+      allow write: if isInstructor();
+    }
+    match /hwsol/{hw} {
+      allow read: if isInstructor()
+        || get(/databases/$(database)/documents/hwstate/main).data.get(hw, {}).get('sol', false) == true;
+      allow write: if isInstructor();
+    }
+
     // Answer keys: instructor only.
     match /keys/{sid} {
       allow read, write: if isInstructor();

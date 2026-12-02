@@ -1,4 +1,4 @@
-import { pageInit, fill, h, $, COURSE, qs, sessionById, bars, podium, itemPoints, tally, SCORING } from "./app.js";
+import { pageInit, fill, h, $, COURSE, qs, sessionById, bars, podium, itemPoints, tally, SCORING, fmtDate } from "./app.js?v=20261201215304";
 
 const b = await pageInit("instructor.html");
 const app = $("#app");
@@ -24,11 +24,20 @@ const KEYS = {};
 async function loadKeys() {
   for (const s of COURSE.sessions) { const k = await b.get("keys/" + s.id); if (k) KEYS[s.id] = k; }
   if (b.mode === "demo" && !Object.keys(KEYS).length) {
-    try { const r = await fetch("instructor-files/keys.json"); if (r.ok) await storeKeys(await r.json()); } catch (e) {}
+    try { const r = await fetch("instructor-files/instructor-data.json"); if (r.ok) await storeKeys(await r.json()); } catch (e) {}
   }
 }
+// Accepts keys.json (session -> key) or instructor-data.json ({keys, homework, solutions}).
 async function storeKeys(obj) {
-  for (const [sid, k] of Object.entries(obj)) { await b.set("keys/" + sid, k, false); KEYS[sid] = k; }
+  const keys = obj.keys || obj.homework || obj.solutions ? obj.keys || {} : obj;
+  for (const [sid, k] of Object.entries(keys)) { await b.set("keys/" + sid, k, false); KEYS[sid] = k; }
+  for (const [id, v] of Object.entries(obj.homework || {})) { await b.set("homework/" + id, v, false); HWC[id] = true; }
+  for (const [id, v] of Object.entries(obj.solutions || {})) { await b.set("hwsol/" + id, v, false); HWS[id] = true; }
+}
+const HWC = {}, HWS = {};
+for (const hw of COURSE.homework || []) {
+  if (await b.get("homework/" + hw.id)) HWC[hw.id] = true;
+  if (await b.get("hwsol/" + hw.id)) HWS[hw.id] = true;
 }
 await loadKeys();
 
@@ -42,7 +51,7 @@ if (projector) document.body.classList.add("projector");
 const sel = h("select", { onchange: () => { location.search = `?s=${sel.value}` + (projector ? "&projector=1" : ""); } },
   COURSE.sessions.map(s => h("option", { value: s.id, selected: s.id === sid ? true : null }, `${s.id} · ${s.title}`)));
 const s = sessionById(sid);
-const itemsHost = h("div"), exitHost = h("div"), boardHost = h("div"), partHost = h("div"), keysHost = h("div");
+const itemsHost = h("div"), exitHost = h("div"), boardHost = h("div"), partHost = h("div"), keysHost = h("div"), hwHost = h("div");
 fill(app, 
   h("p", { class: "eyebrow" }, "Instructor dashboard"),
   h("div", { class: "row" }, h("div", { style: "flex:1;min-width:260px" }, sel),
@@ -53,7 +62,7 @@ fill(app,
     h("p", { class: "eyebrow", style: "color:#5D6878" }, s.quiz.graded ? "Weekly quiz · 10 min · paper" : "Practice quiz · 10 min · not graded"),
     h("h3", {}, s.quiz.title), h("p", {}, s.quiz.covers),
     projector ? null : h("p", { class: "small" }, h("a", { href: COURSE.course.quizDoc, target: "_blank", rel: "noopener" }, "Open the quiz papers and answer key"), " (your private Claude doc; print from the Quiz papers tab).")) : null,
-  itemsHost, projector ? null : exitHost, boardHost, projector ? null : partHost, projector ? null : keysHost);
+  itemsHost, projector ? null : exitHost, boardHost, projector ? null : hwHost, projector ? null : partHost, projector ? null : keysHost);
 
 let state = null, results = null, resps = [];
 b.watch("state/" + sid, v => { state = v || {}; render(); });
@@ -228,12 +237,34 @@ function renderPart() {
 function renderKeys() {
   const n = Object.keys(KEYS).length;
   const file = h("input", { type: "file", accept: ".json,application/json", style: "width:auto", onchange: async e => {
-    try { await storeKeys(JSON.parse(await e.target.files[0].text())); renderKeys(); render(); } catch (x) { alert("Could not read that file: " + x.message); }
+    try { await storeKeys(JSON.parse(await e.target.files[0].text())); renderKeys(); render(); renderHW(); } catch (x) { alert("Could not read that file: " + x.message); }
   } });
   fill(keysHost, h("div", { class: "card" }, h("p", { class: "eyebrow" }, "Answer keys"),
     h("p", { class: "small" }, `${n} of ${COURSE.sessions.length} sessions have keys loaded. Keys are stored where only you can read them, so they never ship with the public site.`),
-    h("div", { class: "row" }, h("label", { style: "margin:0" }, "Load keys.json:"), file)));
+    h("div", { class: "row" }, h("label", { style: "margin:0" }, "Load keys.json or instructor-data.json:"), file),
+    h("p", { class: "small muted" }, `Homework sets loaded: ${Object.keys(HWC).length}. instructor-data.json holds the answer keys plus the homework text and answers.`)));
 }
 renderKeys();
+// ---------------------------------------------------------------- homework release
+let HWST = {};
+function renderHW() {
+  const hws = COURSE.homework || [];
+  const row = hw => {
+    const s = HWST[hw.id] || {};
+    const flip = (k) => b.set("hwstate/main", { [hw.id]: { released: !!s.released, sol: !!s.sol, [k]: !s[k] } });
+    return h("tr", {},
+      h("td", {}, h("b", {}, hw.id), " ", hw.title),
+      h("td", { class: "small" }, `${fmtDate(hw.outDate)} → ${fmtDate(hw.dueDate)}`),
+      h("td", {}, HWC[hw.id] ? h("span", { class: "small ok" }, "loaded") : h("span", { class: "small muted" }, "not written yet")),
+      h("td", {}, h("button", { class: s.released ? "secondary" : "orange", disabled: !HWC[hw.id] && !s.released, onclick: () => flip("released") }, s.released ? "Hide" : "Release")),
+      h("td", {}, h("button", { class: "secondary", disabled: (!HWS[hw.id] || !s.released) && !s.sol, onclick: () => flip("sol") }, s.sol ? "Hide answers" : "Release answers")));
+  };
+  fill(hwHost, h("div", { class: "card" }, h("p", { class: "eyebrow" }, "Homework"),
+    h("p", { class: "small" }, "Students see a set on the Homework page as soon as you release it, and its answers only when you release those. Until then the text stays where only you can read it. ",
+      h("a", { href: "homework.html", target: "_blank" }, "Open the student Homework page")),
+    h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Set", "Out → due", "Content", "Students", "Answers"].map(t => h("th", {}, t)))),
+      h("tbody", {}, hws.map(row))))));
+}
+b.watch("hwstate/main", v => { HWST = v || {}; renderHW(); });
 render();
 recompute();

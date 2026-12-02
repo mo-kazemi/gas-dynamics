@@ -1,10 +1,15 @@
 // Shared page helpers: header, sign-in panel, plan bar, poll bars, podium, scoring.
-import { backend } from "./backend.js";
-import { COURSE } from "./data.js";
-import { SCORING } from "./config.js";
+import { backend } from "./backend.js?v=20261201215304";
+import { COURSE } from "./data.js?v=20261201215304";
+import { SCORING } from "./config.js?v=20261201215304";
 
 export { COURSE, SCORING };
 export const $ = (s, r = document) => r.querySelector(s);
+// Dates are stored as YYYY-MM-DD (course-local). Noon avoids time-zone edge cases.
+export const dateOf = iso => new Date(iso + "T12:00:00");
+export const fmtDate = (iso, opt = { weekday: "short", month: "short", day: "numeric" }) => dateOf(iso).toLocaleDateString("en-US", opt);
+export const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+export const scheduleById = id => (COURSE.schedule || []).find(x => x.id === id);
 export function h(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -13,7 +18,7 @@ export function h(tag, attrs = {}, ...kids) {
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else e.setAttribute(k, v === true ? "" : v);
   }
-  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
   return e;
 }
 export function fill(el, ...kids) { el.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false)); return el; }
@@ -23,7 +28,7 @@ export const qs = k => new URLSearchParams(location.search).get(k);
 export async function pageInit(current) {
   const b = await backend();
   document.title = (document.title ? document.title + " · " : "") + COURSE.course.title;
-  const nav = [["index.html", "Home"], ["widgets.html", "Widgets"], ["leaderboard.html", "Leaderboard"], ["me.html", "My record"]];
+  const nav = [["index.html", "Home"], ["calendar.html", "Calendar"], ["homework.html", "Homework"], ["widgets.html", "Widgets"], ["leaderboard.html", "Leaderboard"], ["me.html", "My record"]];
   const who = h("div", { class: "whoami" });
   const navEl = h("nav", {}, nav.map(([f, t]) => h("a", { href: f, "aria-current": f === current ? "page" : null }, t)));
   const dashLink = h("a", { href: "instructor.html", class: "dash-link", "aria-current": current === "instructor.html" ? "page" : null }, "Dashboard");

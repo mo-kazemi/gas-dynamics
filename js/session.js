@@ -1,4 +1,4 @@
-import { pageInit, fill, h, $, COURSE, qs, sessionById, authPanel, planBar, bars, podium, itemPoints, respId, SCORING } from "./app.js";
+import { pageInit, fill, h, $, COURSE, qs, sessionById, authPanel, planBar, bars, podium, itemPoints, respId, SCORING, fmtDate } from "./app.js?v=20261201215304";
 
 const b = await pageInit("");
 const app = $("#app");
@@ -11,8 +11,10 @@ const prev = COURSE.sessions[idx - 1], next = COURSE.sessions[idx + 1];
 
 const checkin = h("div", { id: "checkin" });
 fill(app, 
-  h("p", { class: "eyebrow" }, `Week ${s.week} · ${s.day} · ${s.id}`),
+  h("p", { class: "eyebrow" }, `${fmtDate(s.date, { weekday: "long", month: "long", day: "numeric" })} · ${s.id}`),
   h("h1", {}, s.title),
+  (() => { const due = COURSE.homework.filter(x => x.due === s.id), out = COURSE.homework.filter(x => x.out === s.id);
+    return due.length || out.length ? h("p", {}, due.map(x => [h("b", {}, `${x.id} due`), " at the start of class. "]), out.map(x => [`${x.id} goes out today (`, h("a", { href: "homework.html#" + x.id }, "Homework page"), "). "])) : null; })(),
   h("h2", { style: "margin-top:.6em" }, "Check in"),
   checkin,
   s.quiz ? h("div", { class: "card", style: "margin-top:24px; border-color:#5D6878" },
