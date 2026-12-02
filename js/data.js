@@ -5,7 +5,8 @@ export const COURSE = {
   "code": "ME XXX",
   "term": "Spring 2027",
   "instructor": "Mo",
-  "syllabus": "https://claude.ai/artifact/Bx5RZcqJiZqRNsK5DWTEZd"
+  "syllabus": "https://claude.ai/artifact/Bx5RZcqJiZqRNsK5DWTEZd",
+  "quizDoc": "https://claude.ai/artifact/936nRAsQtchRwXCdqdTarX"
  },
  "widgets": {
   "device": {
@@ -127,7 +128,8 @@ export const COURSE = {
     ]
    ],
    "widget": "device",
-   "deck": "slides/week1.pdf#page=2"
+   "deck": "slides/week1.pdf#page=2",
+   "quiz": null
   },
   {
    "id": "S2",
@@ -240,7 +242,8 @@ export const COURSE = {
     ]
    ],
    "widget": "device",
-   "deck": "slides/week1.pdf#page=17"
+   "deck": "slides/week1.pdf#page=17",
+   "quiz": null
   },
   {
    "id": "S3",
@@ -323,7 +326,12 @@ export const COURSE = {
     ]
    ],
    "widget": "brayton",
-   "deck": "slides/week1.pdf#page=31"
+   "deck": "slides/week1.pdf#page=31",
+   "quiz": {
+    "title": "Practice quiz",
+    "graded": false,
+    "covers": "Two short problems like HW1 problems 1 and 3: a heated rigid tank and an engine intake. You mark your own paper."
+   }
   },
   {
    "id": "S4",
@@ -411,7 +419,8 @@ export const COURSE = {
     ]
    ],
    "widget": "compress",
-   "deck": "slides/week2.pdf#page=2"
+   "deck": "slides/week2.pdf#page=2",
+   "quiz": null
   },
   {
    "id": "S5",
@@ -499,7 +508,8 @@ export const COURSE = {
     ]
    ],
    "widget": "duct",
-   "deck": "slides/week2.pdf#page=14"
+   "deck": "slides/week2.pdf#page=14",
+   "quiz": null
   },
   {
    "id": "S6",
@@ -582,7 +592,12 @@ export const COURSE = {
     ]
    ],
    "widget": "mach",
-   "deck": "slides/week2.pdf#page=30"
+   "deck": "slides/week2.pdf#page=30",
+   "quiz": {
+    "title": "Quiz 1",
+    "graded": true,
+    "covers": "HW2 problems 2 and 3 with new numbers: a compressibility check and a duct possibility check."
+   }
   },
   {
    "id": "S7",
@@ -665,7 +680,8 @@ export const COURSE = {
     ]
    ],
    "widget": "stag",
-   "deck": "slides/week3.pdf#page=2"
+   "deck": "slides/week3.pdf#page=2",
+   "quiz": null
   },
   {
    "id": "S8",
@@ -748,7 +764,12 @@ export const COURSE = {
     ]
    ],
    "widget": "stag",
-   "deck": "slides/week3.pdf#page=15"
+   "deck": "slides/week3.pdf#page=15",
+   "quiz": {
+    "title": "Quiz 2",
+    "graded": true,
+    "covers": "HW3 problems 1 and 4 with new numbers: stagnation and sonic states, and a laboratory pitot probe."
+   }
   },
   {
    "id": "S9",
@@ -821,7 +842,8 @@ export const COURSE = {
     ]
    ],
    "widget": "airdata",
-   "deck": "slides/week3.pdf#page=25"
+   "deck": "slides/week3.pdf#page=25",
+   "quiz": null
   },
   {
    "id": "S10",
@@ -909,7 +931,8 @@ export const COURSE = {
     ]
    ],
    "widget": "shock",
-   "deck": "slides/week4.pdf#page=2"
+   "deck": "slides/week4.pdf#page=2",
+   "quiz": null
   },
   {
    "id": "S11",
@@ -992,7 +1015,8 @@ export const COURSE = {
     ]
    ],
    "widget": "shock",
-   "deck": "slides/week4.pdf#page=14"
+   "deck": "slides/week4.pdf#page=14",
+   "quiz": null
   },
   {
    "id": "S12",
@@ -1075,7 +1099,12 @@ export const COURSE = {
     ]
    ],
    "widget": "pitot",
-   "deck": "slides/week4.pdf#page=26"
+   "deck": "slides/week4.pdf#page=26",
+   "quiz": {
+    "title": "Quiz 3",
+    "graded": true,
+    "covers": "HW4 problems 1 and 3 with new numbers: a full normal-shock solution and the Prandtl relation. Bring the normal-shock table."
+   }
   }
  ]
 };

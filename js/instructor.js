@@ -49,6 +49,10 @@ fill(app,
     h("a", { class: "btn secondary", href: `?s=${sid}` + (projector ? "" : "&projector=1") }, projector ? "Exit projector view" : "Projector view"),
     h("a", { class: "btn secondary", href: `session.html?s=${sid}`, target: "_blank" }, "Student page")),
   h("h1", { style: "margin-top:14px" }, `${s.id}: ${s.title}`),
+  s.quiz ? h("div", { class: "card", style: "border-color:#5D6878" },
+    h("p", { class: "eyebrow", style: "color:#5D6878" }, s.quiz.graded ? "Weekly quiz · 10 min · paper" : "Practice quiz · 10 min · not graded"),
+    h("h3", {}, s.quiz.title), h("p", {}, s.quiz.covers),
+    projector ? null : h("p", { class: "small" }, h("a", { href: COURSE.course.quizDoc, target: "_blank", rel: "noopener" }, "Open the quiz papers and answer key"), " (your private Claude doc; print from the Quiz papers tab).")) : null,
   itemsHost, projector ? null : exitHost, boardHost, projector ? null : partHost, projector ? null : keysHost);
 
 let state = null, results = null, resps = [];
@@ -91,7 +95,10 @@ function itemCard(item) {
     h("div", { class: "row", style: "justify-content:space-between" }, h("p", { class: "eyebrow", style: "margin:0" }, item.label),
       h("span", { class: "phase" + (ph.startsWith("vote") ? " live" : ph === "revealed" ? " done" : "") }, ph)),
     h("p", { style: "font-weight:600;margin-top:8px" }, item.prompt),
-    projector && ph !== "revealed" ? null : h("ol", { type: "A", class: projector ? "" : "small", style: "padding-left:22px" }, item.options.map(o => h("li", { style: correct.includes(o.k) && !projector ? "color:var(--good);font-weight:600" : "" }, o.t))),
+    h("div", { class: "choices" + (projector ? " big" : "") }, item.options.map(o => {
+      const mark = correct.includes(o.k) && (!projector || ph === "revealed");
+      return h("div", { class: "choice" + (mark ? " correct" : "") }, h("span", { class: "ck" }, o.k), h("span", {}, o.t), mark && !projector ? h("span", { class: "small", style: "margin-left:auto" }, "key") : null);
+    })),
     h("p", { style: "font-size:1.3em;font-weight:700" }, `${n1} voted` + (st.open2 ? ` · ${n2} re-voted` : "")),
     showBars ? h("div", {}, h("p", { class: "small muted" }, "First vote"), bars(item, tally(resps, item.id, 1), ph === "revealed" || !projector ? correct : [])) : null,
     showBars && st.open2 ? h("div", {}, h("p", { class: "small muted" }, "Re-vote"), bars(item, tally(resps, item.id, 2), ph === "revealed" || !projector ? correct : [])) : null,
