@@ -44,6 +44,18 @@ export const COURSE = {
   "pitot": {
    "name": "Supersonic pitot probe lab",
    "file": "widgets/pitot.html"
+  },
+  "tube": {
+   "name": "Shock tube lab",
+   "file": "widgets/tube.html"
+  },
+  "rayleigh": {
+   "name": "Rayleigh flow: heating a duct",
+   "file": "widgets/rayleigh.html"
+  },
+  "fanno": {
+   "name": "Fanno flow: friction in a duct",
+   "file": "widgets/fanno.html"
   }
  },
  "sessions": [
@@ -1116,6 +1128,534 @@ export const COURSE = {
     "title": "Quiz 3",
     "graded": true,
     "covers": "HW4 problems 1 and 3 with new numbers: a full normal-shock solution and the Prandtl relation. Bring the normal-shock table."
+   }
+  },
+  {
+   "id": "S13",
+   "week": 5,
+   "day": "Wed",
+   "date": "2027-02-17",
+   "title": "Moving shocks: shock tubes and the gas behind a shock",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A shock runs at 694 m/s into still air at 300 K. Just after it passes, the air is…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Still at rest, only hotter and denser"
+      },
+      {
+       "k": "B",
+       "t": "Moving the same way as the shock, a few hundred m/s"
+      },
+      {
+       "k": "C",
+       "t": "Moving the opposite way"
+      },
+      {
+       "k": "D",
+       "t": "Moving at the shock speed"
+      }
+     ]
+    }
+   ],
+   "exit": "A shock with Mₛ = 1.5 runs into still air at 300 K. Is the air behind it moving? Which way, and roughly how fast?",
+   "plan": [
+    [
+     1,
+     "admin",
+     "Collect HW4"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: the air behind a moving shock"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: change of frame; the moving-shock relations"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     12,
+     "active",
+     "Widget lab: shock tube lab"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 2: the shock tube and its wave diagram"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: two gauges and a clock"
+    ],
+    [
+     4,
+     "active",
+     "Real world: NASA Ames EAST"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     1,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "tube",
+   "deck": "slides/week5.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S14",
+   "week": 5,
+   "day": "Fri",
+   "date": "2027-02-19",
+   "title": "Rayleigh flow I: what heat does to a moving gas",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "Heat is added to subsonic air flowing in a constant-area duct with no friction. The Mach number…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Rises"
+      },
+      {
+       "k": "B",
+       "t": "Falls"
+      },
+      {
+       "k": "C",
+       "t": "Stays the same"
+      },
+      {
+       "k": "D",
+       "t": "Depends on how much heat"
+      }
+     ]
+    }
+   ],
+   "exit": "Air enters a duct at M = 2.5 and heat is added. Does the Mach number go up or down? And the stagnation pressure?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: heating a subsonic flow"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: the equations and the Rayleigh line"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer: the trend table"
+    ],
+    [
+     12,
+     "active",
+     "Widget lab: Rayleigh flow"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: the star state and the table recipe"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: a gas-turbine combustor"
+    ],
+    [
+     4,
+     "active",
+     "Real world: combustor losses"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     2,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "rayleigh",
+   "deck": "slides/week5.pdf#page=13",
+   "quiz": null
+  },
+  {
+   "id": "S15",
+   "week": 5,
+   "day": "Mon",
+   "date": "2027-02-22",
+   "title": "Rayleigh flow II: thermal choking",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A subsonic combustor is exactly thermally choked. The pilot adds more fuel. What happens?",
+     "options": [
+      {
+       "k": "A",
+       "t": "The exit becomes supersonic"
+      },
+      {
+       "k": "B",
+       "t": "Less air gets through: the inlet flow slows"
+      },
+      {
+       "k": "C",
+       "t": "Nothing; the extra heat is ignored"
+      },
+      {
+       "k": "D",
+       "t": "Exit pressure rises, airflow unchanged"
+      }
+     ]
+    }
+   ],
+   "exit": "Why can’t a subsonic, constant-area combustor be heated past Mach 1? What does extra heat do instead?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: more fuel in a choked combustor"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: thermal choking and q_max"
+    ],
+    [
+     3,
+     "talk",
+     "Poll answer: subsonic and supersonic choking"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: Rayleigh flow, choking"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: the Rayleigh table; a ramjet example"
+    ],
+    [
+     10,
+     "quiz",
+     "Quiz 4: HW5 problems 1 and 4, new numbers"
+    ],
+    [
+     4,
+     "active",
+     "Real world: the X-43A scramjet"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Week summary"
+    ]
+   ],
+   "widget": "rayleigh",
+   "deck": "slides/week5.pdf#page=24",
+   "quiz": {
+    "title": "Quiz 4",
+    "graded": true,
+    "covers": "HW5 problems 1 and 4 with new numbers: a moving shock and a combustor in Rayleigh flow. Bring the normal-shock and Rayleigh tables."
+   }
+  },
+  {
+   "id": "S16",
+   "week": 6,
+   "day": "Wed",
+   "date": "2027-02-24",
+   "title": "Fanno flow I: friction in an insulated duct",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "Air enters a long insulated pipe at Mach 0.3. Friction acts all along it. Downstream, the Mach number is…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Higher than 0.3"
+      },
+      {
+       "k": "B",
+       "t": "Lower than 0.3"
+      },
+      {
+       "k": "C",
+       "t": "Still 0.3"
+      },
+      {
+       "k": "D",
+       "t": "Zero at the far end"
+      }
+     ]
+    }
+   ],
+   "exit": "Supersonic air enters an insulated duct with friction. Does the Mach number rise or fall along the duct? And the static temperature?",
+   "plan": [
+    [
+     1,
+     "admin",
+     "Collect HW5"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: friction in a subsonic pipe"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: the equations and the Fanno line"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer: the trend table"
+    ],
+    [
+     12,
+     "active",
+     "Widget lab: Fanno flow"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: the star state and choking length"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: a shop air line"
+    ],
+    [
+     4,
+     "active",
+     "Real world: plant air systems"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     2,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "fanno",
+   "deck": "slides/week6.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S17",
+   "week": 6,
+   "day": "Fri",
+   "date": "2027-02-26",
+   "title": "Fanno flow II: friction choking",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "An insulated pipe from a tank is exactly choked at its exit. You add 2 m more pipe, same tank pressure. What happens?",
+     "options": [
+      {
+       "k": "A",
+       "t": "The exit becomes supersonic"
+      },
+      {
+       "k": "B",
+       "t": "Less air flows"
+      },
+      {
+       "k": "C",
+       "t": "Same mass flow; exit pressure rises"
+      },
+      {
+       "k": "D",
+       "t": "Flow stops"
+      }
+     ]
+    }
+   ],
+   "exit": "Why does a longer pipe pass less air from the same tank, once the flow is choked?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: adding pipe to a choked line"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: friction choking and L*"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer: subsonic and supersonic"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: Fanno flow, choking"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 2: supersonic ducts"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: a vent pipe"
+    ],
+    [
+     4,
+     "active",
+     "Real world: relief and flare lines"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "fanno",
+   "deck": "slides/week6.pdf#page=13",
+   "quiz": null
+  },
+  {
+   "id": "S18",
+   "week": 6,
+   "day": "Mon",
+   "date": "2027-03-01",
+   "title": "Fanno flow III: tables and pipelines",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "The table gives 4fL*/D = 5.30 at M = 0.3 and 1.07 at M = 0.5. A pipe takes air from 0.3 to 0.5. Its 4fL/D is…",
+     "options": [
+      {
+       "k": "A",
+       "t": "5.30"
+      },
+      {
+       "k": "B",
+       "t": "1.07"
+      },
+      {
+       "k": "C",
+       "t": "4.23"
+      },
+      {
+       "k": "D",
+       "t": "6.37"
+      }
+     ]
+    }
+   ],
+   "exit": "Air enters an insulated pipe at M = 0.2 and leaves at M = 0.4. Use the table to find 4fL/D.",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: a pipe from the table"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 1: the Fanno table"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer: subtract two lookups"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: Fanno flow, pipelines"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 2: low Mach number; a gas pipeline"
+    ],
+    [
+     10,
+     "quiz",
+     "Quiz 5: HW6 problems 1 and 3, new numbers"
+    ],
+    [
+     4,
+     "active",
+     "Real world: gas transmission pipelines"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Week summary"
+    ]
+   ],
+   "widget": "fanno",
+   "deck": "slides/week6.pdf#page=23",
+   "quiz": {
+    "title": "Quiz 5",
+    "graded": true,
+    "covers": "HW6 problems 1 and 3 with new numbers: the exit state of a pipe and the longest pipe before choking. Bring the Fanno table."
    }
   }
  ],

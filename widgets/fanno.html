@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fanno flow: friction in a duct</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.fig.mx{min-height:250px}.fig.ts{min-height:260px}
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 12 · Week 6, S16–S18</p><h1>Fanno flow: how far can a gas go in a pipe?</h1><p class="lead">Air flows through an insulated, constant-area pipe, and wall friction is the only thing acting on it. Friction pushes the Mach number toward 1 from either side while the stagnation temperature stays fixed. Make the pipe long enough and it chokes: the flow cannot get through at the Mach number you started with.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>Mach number along the pipe, and the Fanno line</h2>
+<div class="fig mx" id="mx"></div>
+<div class="fig ts" id="ts"></div>
+<div class="legend"><span><i style="background:var(--orange)"></i>Your pipe</span><span><i style="background:var(--blue)"></i>Fanno line (same mass flux and T₀)</span><span><i style="background:var(--ink)"></i>M = 1 (choked)</span></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>Pipe and inlet</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="M">Inlet Mach number M₁ <output data-u="" data-d="3"></output></label><input id="M" type="range" min="0.02" max="4" step="0.005" value="0.3"></div>
+<div class="knob"><label for="L">Pipe length L <output data-u=" m" data-d="1"></output></label><input id="L" type="range" min="0.1" max="200" step="0.1" value="5"></div>
+<div class="knob"><label for="D">Inside diameter D <output data-u=" mm" data-d="0"></output></label><input id="D" type="range" min="5" max="1000" step="1" value="25"></div>
+<div class="knob"><label for="fr">Fanning friction factor f <output data-u="" data-d="4"></output></label><input id="fr" type="range" min="0.001" max="0.01" step="0.0001" value="0.005"></div>
+<div class="knob"><label for="p1">Inlet pressure p₁ <output data-u=" kPa" data-d="0"></output></label><input id="p1" type="range" min="50" max="1000" step="5" value="500"></div>
+<p class="note" style="margin:0">Fanning f (Darcy factor = 4f). Air, γ = 1.4, T₁ = 300 K.</p>
+</div>
+<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>Air enters an insulated pipe at Mach 0.3. Friction acts all along it. At the far end, is the Mach number higher or lower than 0.3? Is the air hotter or colder?</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Shop air line, 25 mm”. Read M₂, p₂ and T₂.</li><li>Lengthen the pipe until it chokes. What is L* for this inlet?</li><li>Click “Supersonic duct, Mach 2.5”. How long can it be before it chokes?</li><li>Click “Gas pipeline, 60 km”. Why is the inlet Mach number so low?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Friction slows things down in everyday life. Why does it speed up a subsonic gas in a pipe? Why must a supersonic duct be so much shorter than a subsonic one?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Fanno flow: steady, adiabatic, constant area, wall friction only, calorically perfect air (γ = 1.4). 4fL*/D = (1 − M²)/(γM²) + ((γ + 1)/(2γ)) ln[(γ + 1)M²/(2 + (γ − 1)M²)]; T/T* = (γ + 1)/(2 + (γ − 1)M²); p/p* = (1/M)√(T/T*) (Babu, Fundamentals of Gas Dynamics, Ch 5). Real long pipelines exchange heat with the ground and run closer to isothermal; the adiabatic model is the classroom limit.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const T1=300;
+const P=[{n:'Shop air line, 25 mm',M:0.3,L:5,D:25,fr:0.005,p1:500},{n:'Choked vent pipe',M:0.36,L:10,D:50,fr:0.004,p1:300},{n:'Supersonic duct, Mach 2.5',M:2.5,L:0.5,D:50,fr:0.0025,p1:50},{n:'Gas pipeline, 60 km',M:0.02,L:200,D:900,fr:0.0025,p1:1000},{n:'Too long: choked',M:0.5,L:40,D:25,fr:0.005,p1:500}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['M','L','D','fr','p1'].forEach(k=>$(k).value=p[k]);clearPresets();b.setAttribute('aria-pressed','true');run(p.n.startsWith('Gas pipeline')?60000:null);});
+const FL=M=>(1-M*M)/(g*M*M)+(g+1)/(2*g)*Math.log((g+1)*M*M/(2+(g-1)*M*M));
+const Tr=M=>(g+1)/(2+(g-1)*M*M), pr=M=>Math.sqrt(Tr(M))/M, p0r=M=>Math.pow((2+(g-1)*M*M)/(g+1),(g+1)/(2*(g-1)))/M;
+function inv(v,sup){let lo=sup?1:1e-4,hi=sup?60:1;for(let i=0;i<200;i++){const m=(lo+hi)/2;const x=FL(m);if(sup?(x<v):(x>v))lo=m;else hi=m;}return (lo+hi)/2;}
+let Lover=null;
+function run(over){if(over!==undefined)Lover=over;outs();
+  const M1=+$('M').value,D=+$('D').value/1000,fr=+$('fr').value,p1=+$('p1').value;const sup=M1>1;
+  let L=+$('L').value;if(Lover){L=Lover;$('L').previousElementSibling.querySelector('output').textContent=f(L/1000,0)+' km';}
+  const fl=4*fr*L/D,flS=FL(M1),Lstar=flS*D/(4*fr);const choked=fl>flS+1e-9;
+  const M2=choked?1:inv(flS-fl,sup);
+  const p2=p1*pr(M2)/pr(M1),T2=T1*Tr(M2)/Tr(M1),p0=p0r(M2)/p0r(M1),ds=-287*Math.log(p0);
+  // Mach along the pipe
+  const s=$('mx'),W=s.clientWidth,H=s.clientHeight,nar=W<520,Pd={l:56,r:16,t:14,b:40};
+  const Lplot=choked?Lstar:L;const km=L>2000;const u=km?1000:1;
+  const pts=[];for(let i=0;i<=200;i++){const x=Lplot*i/200;const m=inv(flS-4*fr*x/D,sup);pts.push([x,Math.min(m,1)]);}
+  const Mmax=Math.max(1.05,M1*1.08),Mmin=0;const xs=scale(0,L/u,Pd.l,W-Pd.r),ys=scale(Mmin,Mmax,H-Pd.b,Pd.t);
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mach number along the pipe">`+axes(W,H,Pd,xs,ys,[0,+(L/u).toFixed(2)],[0,+Mmax.toFixed(2)],km?'Distance along pipe (km)':'Distance along pipe (m)','Mach number',nar);
+  o+=`<line x1="${Pd.l}" y1="${ys(1)}" x2="${W-Pd.r}" y2="${ys(1)}" stroke="${css('--ink')}" stroke-dasharray="6 4"/>`;
+  o+=`<path d="${path(pts.map(p=>[xs(p[0]/u),ys(p[1])]))}" stroke="${css('--orange')}" stroke-width="3.5" fill="none"/>`;
+  if(choked)o+=`<line x1="${xs(Lstar/u)}" y1="${Pd.t}" x2="${xs(Lstar/u)}" y2="${H-Pd.b}" stroke="${css('--warn')}" stroke-width="2"/><text x="${xs(Lstar/u)-6}" y="${Pd.t+14}" font-size="13" font-weight="700" fill="${css('--warn')}" text-anchor="end">L* = ${f(Lstar/u,km?2:2)} ${km?'km':'m'}</text>`;
+  s.innerHTML=o+'</svg>';
+  // Fanno line T/T* vs (s - s*)/R
+  const t=$('ts'),W2=t.clientWidth,H2=t.clientHeight,P2={l:56,r:16,t:12,b:40};
+  const sF=M=>Math.log(p0r(M)); // (s* - s)/R ... we plot -(s - s*)/R
+  const SL=Math.floor((Math.min(-0.6,-sF(M1),-sF(M2))-0.1)*10)/10;
+  const line=[];for(let i=0;i<=600;i++){const m=Math.exp(Math.log(0.005)+i*(Math.log(5)-Math.log(0.005))/600);line.push([-sF(m),Tr(m)]);}
+  const xs2=scale(SL,0.05,P2.l,W2-P2.r),ys2=scale(0.2,1.25,H2-P2.b,P2.t);
+  const clipd=line.filter(p=>p[0]>=SL&&p[1]>=0.2&&p[1]<=1.25).map(p=>[xs2(p[0]),ys2(p[1])]);
+  let o2=`<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Fanno line on a temperature-entropy diagram">`+axes(W2,H2,P2,xs2,ys2,[SL,0],[0.2,1.25],'Entropy (s − s*)/R','T/T*',nar);
+  o2+=`<path d="${path(clipd)}" stroke="${css('--blue')}" stroke-width="2.5" fill="none"/>`;
+  const seg=[];const a=Math.min(M1,M2),b=Math.max(M1,M2);for(let i=0;i<=80;i++){const m=a+(b-a)*i/80;const x=-sF(m),y=Tr(m);if(y>=0.2)seg.push([xs2(x),ys2(y)]);}
+  if(seg.length>1)o2+=`<path d="${path(seg)}" stroke="${css('--orange')}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  const mk=(m,c,lab,dx,dy)=>Tr(m)<0.2?'':`<circle cx="${xs2(-sF(m))}" cy="${ys2(Tr(m))}" r="6" fill="${c}"/><text x="${xs2(-sF(m))+dx}" y="${ys2(Tr(m))+dy}" font-size="13" font-weight="700" fill="${c}" text-anchor="${dx<0?'end':'start'}">${lab}</text>`;
+  o2+=mk(1,css('--ink'),'M = 1',-12,20)+mk(M1,css('--ink'),'1',-12,-8)+mk(M2,css('--orange'),'2',10,-8);
+  t.innerHTML=o2+'</svg>';
+  const Lu=km||L>2000;
+  $('reads').innerHTML=[['big',f(M2,3),'Exit Mach number M₂'],['',f(fl,3),'Pipe 4fL/D'],['',f(flS,3),'Inlet 4fL*/D (to choke)'],['',Lstar>2000?f(Lstar/1000,2)+' km':f(Lstar,2)+' m','Choking length L*'],['',f(p2,1)+' kPa','Exit pressure p₂'],['',f(T2,1)+' K','Exit temperature T₂'],['',f(p0,4),'p₀₂/p₀₁'],['',f(ds,1),'Entropy rise Δs (J/(kg·K))']].map(([c,b2,l])=>`<div class="read ${c}"><b>${b2}</b><span>${l}</span></div>`).join('');
+  const v=$('verdict');
+  if(choked){v.className='verdict bad';v.textContent='Too long: the pipe chokes at L* = '+(Lstar>2000?f(Lstar/1000,2)+' km':f(Lstar,2)+' m')+'. '+(sup?'A supersonic inlet cannot hold: a shock forms inside the duct and the flow behind it is subsonic.':'With this pipe the inlet Mach number must drop to '+f(inv(fl,false),3)+', so less air flows for the same supply.');}
+  else{const used=fl/flS*100;v.className=used>80?'verdict mid':'verdict ok';v.textContent='Friction moved M toward 1 ('+f(M1,3)+' → '+f(M2,3)+'), kept T₀ and cost '+f((1-p0)*100,2)+'% of p₀. The pipe uses '+f(used,0)+'% of its choking length.';}
+}
+['M','D','fr','p1'].forEach(i=>$(i).addEventListener('input',()=>{clearPresets();run();}));
+$('L').addEventListener('input',()=>{clearPresets();run(null);});
+const ro=new ResizeObserver(()=>run());ro.observe($('mx'));
+}
+</script></body></html>

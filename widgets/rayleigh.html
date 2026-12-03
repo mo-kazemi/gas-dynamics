@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rayleigh flow: heating a duct</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.sch{position:relative;height:120px;margin-bottom:8px}.sch>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{min-height:340px}
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 11 · Week 5, S14–S15</p><h1>Rayleigh flow: what heat does to a moving gas</h1><p class="lead">Air flows through a constant-area duct with no friction, and you add (or remove) heat. Heat pushes the Mach number toward 1 from either side and costs stagnation pressure. Add enough and the duct chokes: no more heat fits unless the flow upstream changes.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>The duct, and the path on the Rayleigh line</h2>
+<div class="sch" id="sch"></div>
+<div class="fig" id="ts"></div>
+<div class="legend"><span><i style="background:var(--teal)"></i>Rayleigh line (same mass flux and p + ρV²)</span><span><i style="background:var(--orange)"></i>Your process 1 → 2</span><span><i style="background:var(--ink)"></i>M = 1 (most heat)</span><span><i style="background:var(--blue)"></i>M = 1/√γ (hottest static T)</span></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>Inlet and heat</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="M">Inlet Mach number M₁ <output data-u="" data-d="2"></output></label><input id="M" type="range" min="0.1" max="4" step="0.01" value="0.2"></div>
+<div class="knob"><label for="T0">Inlet stagnation temperature T₀₁ <output data-u=" K" data-d="0"></output></label><input id="T0" type="range" min="250" max="2000" step="5" value="750"></div>
+<div class="knob"><label for="q">Heat added q <output data-u=" kJ/kg" data-d="0"></output></label><input id="q" type="range" min="-500" max="2500" step="5" value="755"></div>
+<p class="note" style="margin:0">Negative q is cooling. Air: γ = 1.4, cₚ = 1005 J/(kg·K).</p>
+</div>
+<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A combustor takes air at Mach 0.2 and doubles its stagnation temperature. Does the stagnation pressure rise, fall, or stay the same?</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Gas-turbine combustor”. Read M₂ and p₀₂/p₀₁.</li><li>Click “Ramjet near choking” and raise q until it chokes. What is q<sub>max</sub>?</li><li>Click “Supersonic combustor”. Which way does M move now?</li><li>Click “Heating near Mach 0.9”. Heat goes in, yet T₂ &lt; T₁. Why?</li><li>Try cooling (negative q) at M₁ = 0.5 and at M₁ = 2.</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why does adding heat always cost stagnation pressure? Why can a constant-area duct never heat a subsonic flow past Mach 1?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Rayleigh flow: steady, constant area, no friction, calorically perfect air (γ = 1.4, cₚ = 1005 J/(kg·K)). Reference state * is M = 1 on the same Rayleigh line. T₀/T₀* = 2(γ + 1)M²(1 + (γ − 1)M²/2)/(1 + γM²)²; p/p* = (1 + γ)/(1 + γM²); T/T* = M²(1 + γ)²/(1 + γM²)² (Babu, Fundamentals of Gas Dynamics, Ch 4).</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const cpa=1005;
+const P=[{n:'Gas-turbine combustor',M:0.2,T0:750,q:755},{n:'Afterburner',M:0.4,T0:1000,q:600},{n:'Ramjet near choking',M:0.5,T0:800,q:350},{n:'Supersonic combustor',M:2.5,T0:1200,q:400},{n:'Heating near Mach 0.9',M:0.88,T0:600,q:3},{n:'Cooling a subsonic flow',M:0.5,T0:800,q:-300}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['M','T0','q'].forEach(k=>$(k).value=p[k]);clearPresets();b.setAttribute('aria-pressed','true');run();});
+const T0r=M=>2*(g+1)*M*M*(1+(g-1)/2*M*M)/((1+g*M*M)**2);
+const pr=M=>(1+g)/(1+g*M*M), Tr=M=>M*M*(1+g)**2/((1+g*M*M)**2);
+const p0r=M=>(1+g)/(1+g*M*M)*Math.pow((2+(g-1)*M*M)/(g+1),g/(g-1));
+const sR=M=>Math.log(Tr(M))-(g-1)/g*Math.log(pr(M)); // (s - s*)/cp
+function inv(target,sup){let lo=sup?1:1e-4,hi=sup?50:1;for(let i=0;i<200;i++){const m=(lo+hi)/2;const v=T0r(m);if(sup?(v>target):(v<target))lo=m;else hi=m;}return (lo+hi)/2;}
+function run(){outs();
+  const M1=+$('M').value,T01=+$('T0').value,q=+$('q').value*1000;const sup=M1>1;
+  const T0s=T01/T0r(M1),qmax=cpa*(T0s-T01);let T02=T01+q/cpa,choked=false;
+  if(T02>T0s){choked=true;T02=T0s;}
+  const M2=T02/T0s>=1-1e-9?1:inv(T02/T0s,sup);
+  const T1=T01/TT(M1),T2=T1*Tr(M2)/Tr(M1),p21=pr(M2)/pr(M1),p0=p0r(M2)/p0r(M1),V21=((1+g)*M2*M2/(1+g*M2*M2))/((1+g)*M1*M1/(1+g*M1*M1));
+  // schematic
+  const s=$('sch'),W=s.clientWidth,H=s.clientHeight,ink=css('--ink'),or=css('--orange'),bl=css('--blue');
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Constant-area duct with heat added"><rect x="40" y="30" width="${W-80}" height="${H-56}" rx="8" fill="${css('--soft')}" stroke="${css('--line')}"/>`;
+  const n=Math.max(3,Math.round((W-120)/70));for(let i=0;i<n;i++){const x=70+i*(W-140)/(n-1);o+=`<line x1="${x}" y1="6" x2="${x}" y2="26" stroke="${q>=0?or:bl}" stroke-width="3"/><path d="M${x-5},${q>=0?20:12} L${x},${q>=0?28:4} L${x+5},${q>=0?20:12}" fill="${q>=0?or:bl}"/>`;}
+  o+=`<text x="52" y="${H/2+8}" font-size="15" font-weight="700" fill="${ink}">M₁ = ${f(M1,2)}</text><text x="${W-52}" y="${H/2+8}" font-size="15" font-weight="700" fill="${ink}" text-anchor="end">M₂ = ${f(M2,3)}</text>`;
+  o+=`<text x="${W/2}" y="${H-6}" font-size="13" fill="${css('--mute')}" text-anchor="middle">${q>=0?'heat in':'heat out'}: ${f(Math.abs(q)/1000,0)} kJ/kg · no friction · constant area</text>`;
+  s.innerHTML=o+'</svg>';
+  // T-s Rayleigh line, T/T* vs (s - s*)/cp
+  const t=$('ts'),W2=t.clientWidth,H2=t.clientHeight,nar=W2<520,P2={l:62,r:20,t:14,b:42};
+  const lo=Math.min(-0.6,sR(M1),sR(M2))-0.12,SL=Math.floor(lo*10)/10;
+  const pts=[];for(let i=0;i<=600;i++){const m=0.02+i*(6-0.02)/600;pts.push([sR(m),Tr(m)]);}
+  const ymax=1.1,xsR=scale(SL,0.05,P2.l,W2-P2.r),ysR=scale(0,ymax,H2-P2.b,P2.t);
+  const seg=pts.filter(p=>p[0]>=SL).map(p=>[xsR(p[0]),ysR(p[1])]);
+  let o2=`<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Rayleigh line on a temperature-entropy diagram">`+axes(W2,H2,P2,xsR,ysR,[SL,0],[0,ymax],'Entropy (s − s*)/cₚ','Temperature T/T*',nar);
+  o2+=`<path d="${path(seg)}" stroke="${css('--teal')}" stroke-width="2.5" fill="none"/>`;
+  const pm=[];const a=Math.min(M1,M2),b=Math.max(M1,M2);for(let i=0;i<=80;i++){const m=a+(b-a)*i/80;pm.push([xsR(sR(m)),ysR(Tr(m))]);}
+  o2+=`<path d="${path(pm)}" stroke="${or}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  const mk=(m,c,lab,dx,dy)=>`<circle cx="${xsR(sR(m))}" cy="${ysR(Tr(m))}" r="6" fill="${c}"/><text x="${xsR(sR(m))+dx}" y="${ysR(Tr(m))+dy}" font-size="13" font-weight="700" fill="${c}" text-anchor="${dx<0?'end':'start'}">${lab}</text>`;
+  o2+=mk(1/Math.sqrt(g),bl,'M = 1/√γ',-12,-8)+mk(1,ink,'M = 1',-12,22);
+  o2+=mk(M1,ink,'1',10,5)+mk(M2,or,'2',10,5);
+  o2+=`<text x="${W2-P2.r-4}" y="${ysR(0.18)}" font-size="12" fill="${css('--mute')}" text-anchor="end">supersonic branch (lower)</text><text x="${xsR(SL)+6}" y="${ysR(1.02)}" font-size="12" fill="${css('--mute')}">subsonic branch (upper)</text>`;
+  t.innerHTML=o2+'</svg>';
+  $('reads').innerHTML=[['big',f(M2,3),'Exit Mach number M₂'],['',f(T02,0)+' K','Exit stagnation temperature T₀₂'],['',f(p0,4),'Stagnation pressure ratio p₀₂/p₀₁'],['',f(p21,3),'Static pressure ratio p₂/p₁'],['',f(T2,0)+' K','Exit static temperature T₂ (T₁ = '+f(T1,0)+' K)'],['',f(V21,3),'Speed ratio V₂/V₁'],['',f(qmax/1000,0)+' kJ/kg','Most heat before choking q_max'],['',f(T0s,0)+' K','Choking stagnation temperature T₀*']].map(([c,b,l])=>`<div class="read ${c}"><b>${b}</b><span>${l}</span></div>`).join('');
+  const v=$('verdict');
+  if(choked){v.className='verdict bad';v.textContent='Choked. Only '+f(qmax/1000,0)+' kJ/kg fits at this inlet state; you asked for '+f(q/1000,0)+'. '+(sup?'A supersonic duct answers with a shock that moves upstream: the inlet unstarts.':'The extra heat sends a signal upstream: the inlet Mach number (and the mass flow) must fall.');}
+  else if(q<0){v.className='verdict ok';v.textContent='Cooling moves M away from 1 ('+f(M1,2)+' → '+f(M2,3)+') and raises p₀: p₀₂/p₀₁ = '+f(p0,4)+'.';}
+  else{const used=q/qmax*100;v.className=used>80?'verdict mid':'verdict ok';v.textContent='Heating moves M toward 1 ('+f(M1,2)+' → '+f(M2,3)+') and costs '+f((1-p0)*100,2)+'% of p₀. You used '+f(used,0)+'% of the heat this duct can take.'+(T2<T1&&q>0?' Heat went in, yet the static temperature fell: the flow sped up more than it warmed.':'');}
+}
+bind(['M','T0','q'],run);const ro=new ResizeObserver(run);ro.observe($('ts'));
+}
+</script></body></html>

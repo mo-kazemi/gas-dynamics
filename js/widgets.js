@@ -1,4 +1,4 @@
-import { pageInit, fill, h, $, COURSE } from "./app.js?v=20261202182507";
+import { pageInit, fill, h, $, COURSE } from "./app.js?v=20261202224344";
 
 await pageInit("widgets.html");
 const used = k => COURSE.sessions.filter(s => s.widget === k).map(s => s.id).join(", ");
