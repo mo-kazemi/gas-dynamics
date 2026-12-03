@@ -1,4 +1,4 @@
-import { pageInit, fill, h, $, COURSE, fmtDate, todayISO, sessionById } from "./app.js?v=20261203100106";
+import { pageInit, fill, h, $, COURSE, fmtDate, todayISO, sessionById } from "./app.js?v=20261203101657";
 
 const b = await pageInit("index.html");
 const app = $("#app");
@@ -77,5 +77,5 @@ fill(app,
     h("div", { class: "grid" }, COURSE.sessions.filter(s => s.week === w).map(s =>
       h("a", { class: "card", href: `session.html?s=${s.id}`, style: "text-decoration:none;color:inherit;display:block" },
         h("p", { class: "eyebrow" }, `${s.id} · ${fmtDate(s.date)}`, s.quiz ? h("span", { class: "quiz-badge" }, s.quiz.title) : null), h("h3", {}, s.title),
-        h("p", { class: "small muted" }, `Widget lab: ${COURSE.widgets[s.widget].name}`))))))
+        s.widget ? h("p", { class: "small muted" }, `Widget lab: ${COURSE.widgets[s.widget].name}`) : h("p", { class: "small muted" }, s.note || ""))))))
 );

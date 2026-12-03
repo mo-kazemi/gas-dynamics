@@ -56,6 +56,10 @@ export const COURSE = {
   "fanno": {
    "name": "Fanno flow: friction in a duct",
    "file": "widgets/fanno.html"
+  },
+  "nozzle": {
+   "name": "Nozzle lab: back pressure",
+   "file": "widgets/nozzle.html"
   }
  },
  "sessions": [
@@ -1656,6 +1660,448 @@ export const COURSE = {
     "title": "Quiz 5",
     "graded": true,
     "covers": "HW6 problems 1 and 3 with new numbers: the exit state of a pipe and the longest pipe before choking. Bring the Fanno table."
+   }
+  },
+  {
+   "id": "S19",
+   "week": 7,
+   "day": "Wed",
+   "date": "2027-03-03",
+   "title": "Review: one map for Block B",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": true,
+     "prompt": "Which of these keep the stagnation temperature T0 fixed? Pick every answer that applies.",
+     "options": [
+      {
+       "k": "A",
+       "t": "A normal shock"
+      },
+      {
+       "k": "B",
+       "t": "Fanno flow: friction in an insulated duct"
+      },
+      {
+       "k": "C",
+       "t": "Rayleigh flow: heating a duct"
+      },
+      {
+       "k": "D",
+       "t": "An adiabatic nozzle"
+      }
+     ]
+    }
+   ],
+   "exit": "Which Block B topic do you feel least ready for: shocks, moving shocks, Rayleigh or Fanno? Name the step that trips you up.",
+   "plan": [
+    [
+     1,
+     "admin",
+     "Collect HW6"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: which processes keep T0?"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: the Block B map"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: normal shock explorer, midterm checks"
+    ],
+    [
+     14,
+     "active",
+     "Pair problems: two midterm-length practice problems"
+    ],
+    [
+     5,
+     "talk",
+     "Talk 2: five common errors; Midterm 1 logistics"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Summary"
+    ],
+    [
+     2,
+     "admin",
+     "Formula-sheet questions"
+    ]
+   ],
+   "widget": "shock",
+   "deck": "slides/week7.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S20",
+   "week": 7,
+   "day": "Fri",
+   "date": "2027-03-05",
+   "title": "Midterm 1 (S1–S18)",
+   "items": [],
+   "exit": "After the exam: which problem took you longest, and why?",
+   "plan": [
+    [
+     3,
+     "admin",
+     "Seat, hand out the paper and tables, rules"
+    ],
+    [
+     45,
+     "quiz",
+     "Midterm 1: S1–S18"
+    ],
+    [
+     2,
+     "admin",
+     "Collect papers"
+    ]
+   ],
+   "widget": null,
+   "deck": "slides/week7.pdf#page=13",
+   "quiz": null
+  },
+  {
+   "id": "S21",
+   "week": 7,
+   "day": "Mon",
+   "date": "2027-03-15",
+   "title": "Studio B: ducts with friction and heat",
+   "items": [],
+   "exit": "In Task 3, what would a longer duct do to the shock position, and why?",
+   "plan": [
+    [
+     5,
+     "talk",
+     "Briefing: the three ducts"
+    ],
+    [
+     10,
+     "active",
+     "Task 1: the compressed-air hose"
+    ],
+    [
+     10,
+     "active",
+     "Task 2: the combustor"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: Task 3, the supersonic test rig"
+    ],
+    [
+     6,
+     "active",
+     "Deliverable: memo to the plant engineer"
+    ],
+    [
+     5,
+     "talk",
+     "Debrief: answers in one place"
+    ],
+    [
+     2,
+     "talk",
+     "Real world: combustor pressure loss"
+    ],
+    [
+     2,
+     "active",
+     "Exit: hand in the worksheet"
+    ]
+   ],
+   "widget": "fanno",
+   "deck": "slides/week7.pdf#page=17",
+   "quiz": null
+  },
+  {
+   "id": "S22",
+   "week": 8,
+   "day": "Wed",
+   "date": "2027-03-17",
+   "title": "Quasi-1D flow I: let the area change",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "Supersonic air enters a duct whose area shrinks along its length. No friction, no heat. Along the duct, the gas…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Speeds up"
+      },
+      {
+       "k": "B",
+       "t": "Slows down"
+      },
+      {
+       "k": "C",
+       "t": "Keeps its speed"
+      },
+      {
+       "k": "D",
+       "t": "Depends on the pressure"
+      }
+     ]
+    }
+   ],
+   "exit": "Air leaves the throat of a nozzle at exactly Mach 1 and enters a diverging section. Name the two things that can happen to it.",
+   "plan": [
+    [
+     2,
+     "admin",
+     "Return Midterm 1; project brief out"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: supersonic air in a converging duct"
+    ],
+    [
+     9,
+     "talk",
+     "Talk 1: quasi-1D equations and the area–velocity relation"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: nozzle lab, speeding up and slowing down"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: thrust and the impulse function"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: a small rocket at sea level"
+    ],
+    [
+     4,
+     "active",
+     "Real world: the RS-25 nozzle"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     2,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "nozzle",
+   "deck": "slides/week8.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S23",
+   "week": 8,
+   "day": "Fri",
+   "date": "2027-03-19",
+   "title": "Geometric choking",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A nozzle is choked. You make the throat twice as large and keep the tank at the same p0 and T0. The mass flow…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Stays the same"
+      },
+      {
+       "k": "B",
+       "t": "Rises about 41% (√2)"
+      },
+      {
+       "k": "C",
+       "t": "Doubles"
+      },
+      {
+       "k": "D",
+       "t": "Halves"
+      }
+     ]
+    }
+   ],
+   "exit": "A choked nozzle runs from a tank at 300 K. The tank is heated to 1200 K at the same pressure. What happens to the mass flow?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: doubling the throat"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: the area–Mach relation"
+    ],
+    [
+     3,
+     "talk",
+     "Poll answer: choked mass flow"
+    ],
+    [
+     12,
+     "active",
+     "Widget lab: nozzle lab, mass flow"
+    ],
+    [
+     5,
+     "talk",
+     "Talk 2: why the throat chokes"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: size a nozzle for a test rig"
+    ],
+    [
+     4,
+     "active",
+     "Real world: critical flow venturis"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "nozzle",
+   "deck": "slides/week8.pdf#page=13",
+   "quiz": null
+  },
+  {
+   "id": "S24",
+   "week": 8,
+   "day": "Mon",
+   "date": "2027-03-22",
+   "title": "The convergent nozzle and back pressure",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A convergent nozzle from a 400 kPa tank is choked when the room is at 150 kPa. You pump the room down to 50 kPa. The mass flow…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Rises a lot"
+      },
+      {
+       "k": "B",
+       "t": "Rises a little"
+      },
+      {
+       "k": "C",
+       "t": "Stays the same"
+      },
+      {
+       "k": "D",
+       "t": "Falls"
+      }
+     ]
+    }
+   ],
+   "exit": "A tank at 200 kPa leaks through a crack into the room (101 kPa). Is the leak choked? What would make it un-choke?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: pumping the room down"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: the convergent nozzle and back pressure"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer: the table"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: nozzle lab, convergent nozzle"
+    ],
+    [
+     5,
+     "talk",
+     "Talk 2: the under-expanded jet"
+    ],
+    [
+     10,
+     "quiz",
+     "Quiz 6: HW7 problems 1 and 3, new numbers"
+    ],
+    [
+     3,
+     "talk",
+     "Quiz answers, right after collection"
+    ],
+    [
+     4,
+     "active",
+     "Real world: relief valves"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Week summary"
+    ]
+   ],
+   "widget": "nozzle",
+   "deck": "slides/week8.pdf#page=23",
+   "quiz": {
+    "title": "Quiz 6",
+    "graded": true,
+    "covers": "HW7 problems 1 and 3 with new numbers: choked mass flow and exit area of a nozzle, and a convergent nozzle at two back pressures."
    }
   }
  ],

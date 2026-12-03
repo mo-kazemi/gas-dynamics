@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nozzle lab: back pressure and the C–D nozzle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.fig.nz{min-height:150px}.fig.pr{min-height:280px}
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 13 · Weeks 8–10, S22–S30</p><h1>Nozzle lab: what does back pressure do to a nozzle?</h1><p class="lead">Air flows from a large tank through a convergent or convergent–divergent nozzle into a space at back pressure p_b. Lower p_b and the mass flow rises until the throat reaches Mach 1; after that the flow inside the convergent part stops changing. In the divergent part, the back pressure decides whether the flow is subsonic, holds a normal shock, or leaves supersonic and over- or under-expanded.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>The nozzle, and the pressure along it</h2>
+<div class="fig nz" id="nz"></div>
+<div class="fig pr" id="pr"></div>
+<div class="legend"><span><i style="background:var(--orange)"></i>Your flow</span><span><i style="background:var(--blue)"></i>Choked, subsonic exit (first critical)</span><span><i style="background:var(--ink)"></i>Design: supersonic exit, no shock</span><span><i style="background:var(--warn)"></i>Normal shock</span></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>Nozzle and tank</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="AR">Exit-to-throat area ratio Aₑ/A_t <output data-u="" data-d="2"></output></label><input id="AR" type="range" min="1" max="25" step="0.01" value="1.69"></div>
+<div class="knob"><label for="pb">Back pressure p_b/p₀ <output data-u="" data-d="3"></output></label><input id="pb" type="range" min="0.001" max="1" step="0.001" value="0.5"></div>
+<div class="knob"><label for="p0">Tank pressure p₀ <output data-u=" kPa" data-d="0"></output></label><input id="p0" type="range" min="100" max="7000" step="10" value="500"></div>
+<div class="knob"><label for="T0">Tank temperature T₀ <output data-u=" K" data-d="0"></output></label><input id="T0" type="range" min="250" max="3500" step="5" value="300"></div>
+<div class="knob"><label for="At">Throat area A_t <output data-u=" cm²" data-d="1"></output></label><input id="At" type="range" min="0.1" max="500" step="0.1" value="10"></div>
+<p class="note" style="margin:0">Aₑ/A_t = 1 is a convergent nozzle. Air, γ = 1.4. Back pressure is relative to the tank.</p>
+</div>
+<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A convergent nozzle is choked. You lower the back pressure further. Does the mass flow go up, go down, or stay the same? Where does the extra pressure drop happen?</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Convergent nozzle”. Lower p_b/p₀ from 1 to 0.1 and watch ṁ. Where does it stop rising?</li><li>Click “Mach 2 wind tunnel nozzle”. Find the three critical back pressures in the readouts.</li><li>Click “Shock in the nozzle”. Raise p_b. Which way does the shock move?</li><li>Click the two rocket presets. Which is over-expanded, and which is under-expanded?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why can no change downstream raise the mass flow once the throat is sonic? Why does a normal shock in the divergent part move toward the exit as the back pressure falls?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Quasi-one-dimensional, steady, adiabatic flow of a calorically perfect gas (γ = 1.4) with isentropic flow everywhere except across a normal shock. A/A* = (1/M)[(2/(γ + 1))(1 + (γ − 1)M²/2)]^((γ + 1)/(2(γ − 1))); choked ṁ = p₀A_t√(γ/(RT₀)) (2/(γ + 1))^((γ + 1)/(2(γ − 1))) (Babu, Fundamentals of Gas Dynamics, Ch 6). Between the shock-at-exit and design back pressures the real jet has oblique shocks outside the nozzle; below design it has expansion fans. Thrust = ṁVₑ + (pₑ − p_b)Aₑ. The nozzle drawing is schematic; only the area ratio matters.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const P=[{n:'Convergent nozzle',AR:1,pb:0.6,p0:500,T0:300,At:10},{n:'Mach 2 wind tunnel nozzle',AR:1.6875,pb:0.128,p0:500,T0:300,At:10},
+ {n:'Shock in the nozzle',AR:2,pb:0.6,p0:500,T0:300,At:10},{n:'Rocket at sea level',AR:12,pb:0.0145,p0:7000,T0:3300,At:100},
+ {n:'Rocket high up',AR:12,pb:0.002,p0:7000,T0:3300,At:100}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['AR','pb','p0','T0','At'].forEach(k=>$(k).value=p[k]);clearPresets();b.setAttribute('aria-pressed','true');run();});
+const AA=M=>Math.pow((2/(g+1))*TT(M),(g+1)/(2*(g-1)))/M;
+function Minv(a,sup){if(a<=1.000001)return 1;let lo=sup?1:1e-6,hi=sup?50:1;for(let i=0;i<200;i++){const m=(lo+hi)/2;const v=AA(m);if(sup?(v<a):(v>a))lo=m;else hi=m;}return (lo+hi)/2;}
+const NS=M=>{const M2=Math.sqrt((1+(g-1)/2*M*M)/(g*M*M-(g-1)/2));const p=1+2*g/(g+1)*(M*M-1);const r=(g+1)*M*M/(2+(g-1)*M*M);const p0=Math.pow(r,g/(g-1))*Math.pow(1/p,1/(g-1));return {M2,p,p0};};
+const XT=0.35,AI=2.5;
+function area(x,AR){if(x<=XT){const s=(XT-x)/XT;return 1+(AI-1)*s*s*(3-2*s);}const s=(x-XT)/(1-XT);return 1+(AR-1)*s*s*(3-2*s);}
+function solve(AR,pb){
+  const conv=AR<1.0005;
+  const Msub=Minv(AR,false),Msup=conv?1:Minv(AR,true);
+  const pe1=1/PP(Msub),pe3=1/PP(Msup);const ns=NS(Msup);const pe2=conv?pe3:pe3*ns.p;
+  let regime,Me,pe,As=null,Mx=null,p0r=1,Astar=1,choked=true;
+  if(pb>=pe1){choked=pb<pe1+1e-9;Me=Math.sqrt(Math.max(0,(Math.pow(pb,-(g-1)/g)-1)*2/(g-1)));pe=pb;Astar=AR/AA(Math.max(Me,1e-6));regime=pb>=0.99999?'none':'sub';}
+  else if(!conv&&pb>=pe2){regime='shock';
+    const pex=a=>{const mx=Minv(a,true),n=NS(mx);const A2=1/n.p0;const me=Minv(AR/A2,false);return [n.p0/PP(me),mx,n.p0,me];};
+    let lo=1.000001,hi=AR;for(let i=0;i<100;i++){const m=(lo+hi)/2;if(pex(m)[0]>pb)lo=m;else hi=m;}
+    As=(lo+hi)/2;const r=pex(As);Mx=r[1];p0r=r[2];Me=r[3];pe=r[0];}
+  else{Me=Msup;pe=pe3;regime=conv?(pb<pe3-1e-6?'under':'design'):(Math.abs(pb-pe3)<0.03*pe3+0.0005?'design':(pb>pe3?'over':'under'));}
+  return {conv,Msub,Msup,pe1,pe2,pe3,regime,Me,pe,As,Mx,p0r,Astar,choked};}
+function Mx_at(x,AR,r){const a=area(x,AR);
+  if(r.regime==='none')return 0;
+  if(r.regime==='sub')return Minv(a/r.Astar,false);
+  if(x<=XT)return Minv(a,false);
+  if(r.regime==='shock'){const xs=xsOf(r.As,AR);if(x<xs)return Minv(a,true);return Minv(a*r.p0r,false);}
+  return Minv(a,true);}
+function xsOf(As,AR){let lo=XT,hi=1;for(let i=0;i<60;i++){const m=(lo+hi)/2;if(area(m,AR)<As)lo=m;else hi=m;}return (lo+hi)/2;}
+function run(){outs();
+  const AR=+$('AR').value,pb=+$('pb').value,p0=+$('p0').value,T0=+$('T0').value,At=+$('At').value/1e4;
+  const r=solve(AR,pb);const conv=r.conv;const x1=conv?XT:1;
+  // nozzle drawing
+  const s=$('nz'),W=s.clientWidth,H=s.clientHeight,pad=20;const xs=x=>pad+(x/x1)*(W-2*pad);
+  const amax=Math.max(AI,AR);const half=a=>Math.sqrt(a/amax)*(H/2-10);
+  const top=[],bot=[];for(let i=0;i<=120;i++){const x=x1*i/120;const h=half(area(x,AR));top.push([xs(x),H/2-h]);bot.push([xs(x),H/2+h]);}
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Nozzle outline">`;
+  o+=`<path d="${path(top.concat(bot.slice().reverse()))} Z" fill="${css('--line')}" opacity=".55"/>`;
+  o+=`<path d="${path(top)}" stroke="${css('--ink')}" stroke-width="2.5" fill="none"/><path d="${path(bot)}" stroke="${css('--ink')}" stroke-width="2.5" fill="none"/>`;
+  o+=`<line x1="${xs(XT)}" y1="${H/2-half(1)-6}" x2="${xs(XT)}" y2="${H/2+half(1)+6}" stroke="${css('--mute')}" stroke-dasharray="4 3"/><text x="${xs(XT)}" y="${H-2}" font-size="12" fill="${css('--mute')}" text-anchor="middle">throat</text>`;
+  if(r.regime==='shock'){const xx=xs(xsOf(r.As,AR)),h=half(r.As);o+=`<line x1="${xx}" y1="${H/2-h}" x2="${xx}" y2="${H/2+h}" stroke="${css('--warn')}" stroke-width="4"/>`;}
+  s.innerHTML=o+'</svg>';
+  // pressure distribution
+  const t=$('pr'),W2=t.clientWidth,H2=t.clientHeight,nar=W2<520,P2={l:56,r:16,t:12,b:40};
+  const xs2=scale(0,x1,P2.l,W2-P2.r),ys2=scale(0,1,H2-P2.b,P2.t);
+  let o2=`<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Pressure ratio along the nozzle">`+axes(W2,H2,P2,xs2,ys2,[0,x1],[0,1],'Position along nozzle (throat at '+XT+')','p/p₀',nar);
+  const curve=(fn)=>{const pts=[];for(let i=0;i<=240;i++){const x=x1*i/240;pts.push([xs2(x),ys2(fn(x))]);}return path(pts);};
+  const rc1={regime:'sub',Astar:1};
+  o2+=`<path d="${curve(x=>1/PP(x<=XT?Minv(area(x,AR),false):Minv(area(x,AR),false)))}" stroke="${css('--blue')}" stroke-width="2" stroke-dasharray="6 4" fill="none"/>`;
+  if(!conv)o2+=`<path d="${curve(x=>1/PP(x<=XT?Minv(area(x,AR),false):Minv(area(x,AR),true)))}" stroke="${css('--ink')}" stroke-width="2" stroke-dasharray="6 4" fill="none"/>`;
+  // your flow, with a jump at the shock
+  const mine=[];let prev=null;
+  for(let i=0;i<=480;i++){const x=x1*i/480;const M=Mx_at(x,AR,r);let p=1/PP(M);if(r.regime==='shock'&&x>=xsOf(r.As,AR))p*=r.p0r;mine.push([xs2(x),ys2(p)]);}
+  o2+=`<path d="${path(mine)}" stroke="${css('--orange')}" stroke-width="3.5" fill="none"/>`;
+  o2+=`<line x1="${xs2(x1)-30}" y1="${ys2(pb)}" x2="${xs2(x1)}" y2="${ys2(pb)}" stroke="${css('--orange')}" stroke-width="3"/><text x="${xs2(x1)-34}" y="${ys2(pb)+4}" font-size="13" font-weight="700" fill="${css('--orange')}" text-anchor="end">p_b</text>`;
+  t.innerHTML=o2+'</svg>';
+  // numbers
+  const mch=p0*1e3*At*Math.sqrt(g/(R*T0))*Math.pow(2/(g+1),(g+1)/(2*(g-1)));
+  const Te=T0/TT(r.Me),Ve=r.Me*Math.sqrt(g*R*Te);
+  let mdot;if(r.regime==='none')mdot=0;else if(r.regime==='sub'&&pb>r.pe1+1e-9){const Ae=AR*At;const pe=pb*p0*1e3;mdot=pe/(R*Te)*Ve*Ae;}else mdot=mch;
+  const pe=r.pe*p0,thrust=mdot*Ve+(pe-pb*p0)*1e3*AR*At;
+  const lab={none:'No flow',sub:'Subsonic throughout',shock:'Normal shock inside',over:'Over-expanded',design:'Design (ideally expanded)',under:'Under-expanded'}[r.regime];
+  const rd=[['big',lab,'Regime'],['',f(mdot,3)+' kg/s','Mass flow ṁ'],['',f(r.Me,3),'Exit Mach number Mₑ'],['',f(r.pe,4),'Exit pressure pₑ/p₀'],
+   ['',f(r.pe1,4),'1st critical p_b/p₀ (choked, subsonic exit)']];
+  if(!conv)rd.push(['',f(r.pe2,4),'2nd critical: shock at exit'],['',f(r.pe3,4),'3rd critical: design']);
+  if(r.regime==='shock')rd.push(['',f(r.As,3),'Shock at A/A_t'],['',f(r.Mx,3),'Mach number ahead of shock'],['',f(r.p0r,4),'p₀ after/before shock']);
+  rd.push(['',f(Ve,0)+' m/s','Exit velocity Vₑ'],['',f(thrust/1000,2)+' kN','Thrust ṁVₑ + (pₑ − p_b)Aₑ']);
+  $('reads').innerHTML=rd.map(([c,b2,l])=>`<div class="read ${c}"><b>${b2}</b><span>${l}</span></div>`).join('');
+  const v=$('verdict');
+  const msg={none:['verdict mid','Back pressure equals tank pressure: nothing flows.'],
+    sub:['verdict mid',r.choked?'Just choked: the throat reaches Mach 1 and the rest stays subsonic. Any lower p_b cannot raise ṁ.':'Not choked: lowering p_b still raises the mass flow. The flow is a venturi.'],
+    shock:['verdict bad','Choked, with a normal shock at A/A_t = '+f(r.As,2)+'. Behind it the flow slows to the exit. Lower p_b pushes the shock toward the exit.'],
+    over:['verdict mid','Supersonic exit at pₑ < p_b: the jet is squeezed by oblique shocks outside the nozzle.'],
+    design:['verdict ok','Design point: the jet leaves at the back pressure, with no shocks or fans.'],
+    under:['verdict mid',conv?'Choked: the exit is sonic at pₑ = 0.528 p₀ > p_b. The jet expands outside the nozzle.':'Supersonic exit at pₑ > p_b: the jet keeps expanding outside, through expansion fans.']}[r.regime];
+  v.className=msg[0];v.textContent=msg[1];
+}
+['AR','pb','p0','T0','At'].forEach(i=>$(i).addEventListener('input',()=>{clearPresets();run();}));
+const ro=new ResizeObserver(()=>run());ro.observe($('pr'));
+}
+</script></body></html>

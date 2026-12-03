@@ -1,4 +1,4 @@
-import { pageInit, fill, h, $, COURSE, qs, sessionById, authPanel, planBar, bars, podium, itemPoints, respId, SCORING, fmtDate } from "./app.js?v=20261203100106";
+import { pageInit, fill, h, $, COURSE, qs, sessionById, authPanel, planBar, bars, podium, itemPoints, respId, SCORING, fmtDate } from "./app.js?v=20261203101657";
 
 const b = await pageInit("");
 const app = $("#app");
@@ -23,9 +23,9 @@ fill(app,
     h("p", { class: "small muted" }, "Closed book. Calculator and the gas-table handout allowed." + (s.quiz.graded ? " The lowest two weekly quizzes are dropped; no make-ups." : ""))) : null,
   h("div", { class: "card", style: "margin-top:24px" }, h("p", { class: "eyebrow" }, "Today's plan"), planBar(s.plan)),
   h("div", { class: "grid" },
-    h("div", { class: "card work" }, h("p", { class: "eyebrow o" }, "Widget lab"), h("h3", {}, w.name),
+    w ? h("div", { class: "card work" }, h("p", { class: "eyebrow o" }, "Widget lab"), h("h3", {}, w.name),
       h("p", { class: "small" }, "Predict first, then explore, then explain. Tasks are on the slide and on the widget page."),
-      h("a", { class: "btn orange", href: w.file, target: "_blank", rel: "noopener" }, "Open the widget")),
+      h("a", { class: "btn orange", href: w.file, target: "_blank", rel: "noopener" }, "Open the widget")) : null,
     h("div", { class: "card" }, h("p", { class: "eyebrow" }, "Slides"), h("h3", {}, `Week ${s.week} slides (PDF)`),
       h("p", { class: "small muted" }, "Opens at today's session. Pair-problem answers are shown in class."),
       h("a", { class: "btn secondary", href: s.deck, target: "_blank", rel: "noopener" }, "Open slides"))),
