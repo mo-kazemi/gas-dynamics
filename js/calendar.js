@@ -1,4 +1,4 @@
-import { pageInit, fill, h, $, COURSE, dateOf, fmtDate, todayISO, sessionById } from "./app.js?v=20261202224344";
+import { pageInit, fill, h, $, COURSE, dateOf, fmtDate, todayISO, sessionById } from "./app.js?v=20261203100106";
 
 const b = await pageInit("calendar.html");
 const app = $("#app");

@@ -1864,19 +1864,6 @@ export const COURSE = {
    "id": "S19",
    "date": "2027-03-03",
    "day": "Wed",
-   "title": "Studio B: ducts with friction and heat — compressed-air lines, combustors, supersonic test rigs",
-   "short": "Studio B",
-   "kind": "studio",
-   "reading": "S10–S18",
-   "quiz": null,
-   "events": [
-    "Studio worksheet"
-   ]
-  },
-  {
-   "id": "S20",
-   "date": "2027-03-05",
-   "day": "Fri",
    "title": "Review and problem session",
    "short": "Review and problem session",
    "kind": "review",
@@ -1885,15 +1872,28 @@ export const COURSE = {
    "events": []
   },
   {
-   "id": "S21",
-   "date": "2027-03-15",
-   "day": "Mon",
-   "title": "Midterm 1 (S1–S19)",
-   "short": "Midterm 1 (S1–S19)",
+   "id": "S20",
+   "date": "2027-03-05",
+   "day": "Fri",
+   "title": "Midterm 1 (S1–S18)",
+   "short": "Midterm 1 (S1–S18)",
    "kind": "exam",
    "reading": "",
    "quiz": null,
    "events": []
+  },
+  {
+   "id": "S21",
+   "date": "2027-03-15",
+   "day": "Mon",
+   "title": "Studio B: ducts with friction and heat — compressed-air lines, combustors, supersonic test rigs",
+   "short": "Studio B",
+   "kind": "studio",
+   "reading": "S10–S18",
+   "quiz": null,
+   "events": [
+    "Studio worksheet"
+   ]
   },
   {
    "id": "S22",
