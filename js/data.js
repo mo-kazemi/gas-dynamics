@@ -60,6 +60,14 @@ export const COURSE = {
   "nozzle": {
    "name": "Nozzle lab: back pressure",
    "file": "widgets/nozzle.html"
+  },
+  "oblique": {
+   "name": "Oblique shock lab",
+   "file": "widgets/oblique.html"
+  },
+  "pm": {
+   "name": "Expansion lab",
+   "file": "widgets/pm.html"
   }
  },
  "sessions": [
@@ -2103,6 +2111,1488 @@ export const COURSE = {
     "graded": true,
     "covers": "HW7 problems 1 and 3 with new numbers: choked mass flow and exit area of a nozzle, and a convergent nozzle at two back pressures."
    }
+  },
+  {
+   "id": "S25",
+   "week": 9,
+   "day": "Wed",
+   "date": "2027-03-24",
+   "title": "C–D nozzle I: the operating regimes",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A C–D nozzle with Ae/At = 2 discharges into a room at pb = 0.95 p0. Is the throat sonic?",
+     "options": [
+      {
+       "k": "A",
+       "t": "Yes: there is a throat, so it is sonic"
+      },
+      {
+       "k": "B",
+       "t": "No: the flow is subsonic everywhere"
+      },
+      {
+       "k": "C",
+       "t": "Yes, and the exit is supersonic"
+      },
+      {
+       "k": "D",
+       "t": "Only if the tank is hot"
+      }
+     ]
+    }
+   ],
+   "exit": "A choked C–D nozzle has a normal shock in its diverging part. Is the exit flow subsonic or supersonic? Why?",
+   "plan": [
+    [
+     1,
+     "admin",
+     "Collect HW7"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: is the throat sonic?"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: pressure along a C–D nozzle; three critical pressures"
+    ],
+    [
+     3,
+     "talk",
+     "Poll answer: the critical table"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: nozzle lab, the regimes"
+    ],
+    [
+     5,
+     "talk",
+     "Talk 2: the five regimes"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: three critical back pressures"
+    ],
+    [
+     4,
+     "active",
+     "Real world: the de Laval turbine"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     4,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "nozzle",
+   "deck": "slides/week9.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S26",
+   "week": 9,
+   "day": "Fri",
+   "date": "2027-03-26",
+   "title": "C–D nozzle II: a shock inside the nozzle",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A normal shock stands in the diverging part of a nozzle. You lower the back pressure a little. The shock…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Moves toward the throat"
+      },
+      {
+       "k": "B",
+       "t": "Moves toward the exit"
+      },
+      {
+       "k": "C",
+       "t": "Stays where it is"
+      },
+      {
+       "k": "D",
+       "t": "Disappears"
+      }
+     ]
+    }
+   ],
+   "exit": "Why can’t you find the shock position by starting at the throat and marching downstream?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: lower the back pressure; where does the shock go?"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: A* grows behind a shock"
+    ],
+    [
+     3,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: nozzle lab, tracking the shock"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: the direct method"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: where is the shock?"
+    ],
+    [
+     4,
+     "active",
+     "Real world: separation in rocket nozzles"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     5,
+     "talk",
+     "Summary and Quiz 7 preview"
+    ]
+   ],
+   "widget": "nozzle",
+   "deck": "slides/week9.pdf#page=12",
+   "quiz": null
+  },
+  {
+   "id": "S27",
+   "week": 9,
+   "day": "Mon",
+   "date": "2027-03-29",
+   "title": "C–D nozzle III: over- and under-expansion",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A rocket nozzle runs at fixed chamber pressure. As the rocket climbs, what happens to the nozzle’s exit pressure pe?",
+     "options": [
+      {
+       "k": "A",
+       "t": "It falls with the air pressure"
+      },
+      {
+       "k": "B",
+       "t": "It stays the same"
+      },
+      {
+       "k": "C",
+       "t": "It rises"
+      },
+      {
+       "k": "D",
+       "t": "It falls to zero"
+      }
+     ]
+    }
+   ],
+   "exit": "An upper-stage engine has a much bigger nozzle bell than a first-stage engine. Why?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: exit pressure as the rocket climbs"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: thrust and altitude"
+    ],
+    [
+     3,
+     "talk",
+     "Poll answer: the best area ratio"
+    ],
+    [
+     9,
+     "active",
+     "Widget lab: nozzle lab, rockets"
+    ],
+    [
+     4,
+     "talk",
+     "Talk 2: what over- and under-expanded jets look like"
+    ],
+    [
+     10,
+     "quiz",
+     "Quiz 7: HW8 problems 1 and 2, new numbers"
+    ],
+    [
+     3,
+     "talk",
+     "Quiz answers, right after collection"
+    ],
+    [
+     4,
+     "active",
+     "Real world: design altitude"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     4,
+     "talk",
+     "Week summary"
+    ]
+   ],
+   "widget": "nozzle",
+   "deck": "slides/week9.pdf#page=22",
+   "quiz": {
+    "title": "Quiz 7",
+    "graded": true,
+    "covers": "HW8 problems 1 and 2 with new numbers: the three critical back pressures of a nozzle and the position of a normal shock inside it."
+   }
+  },
+  {
+   "id": "S28",
+   "week": 10,
+   "day": "Wed",
+   "date": "2027-03-31",
+   "title": "Supersonic diffusers and wind tunnels",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "You need to slow a Mach 2.5 stream to low subsonic speed with as little loss as possible. Ideally the duct should be…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Diverging"
+      },
+      {
+       "k": "B",
+       "t": "Converging, then diverging"
+      },
+      {
+       "k": "C",
+       "t": "Constant area"
+      },
+      {
+       "k": "D",
+       "t": "Converging only"
+      }
+     ]
+    }
+   ],
+   "exit": "Why can’t a supersonic tunnel start if its second throat is the same size as its first?",
+   "plan": [
+    [
+     1,
+     "admin",
+     "Collect project M1"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: the ideal supersonic diffuser"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: supersonic diffusers"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer: the smallest second throat"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: normal shock explorer, sizing second throats"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: starting a tunnel"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: size a Mach 2.5 tunnel"
+    ],
+    [
+     4,
+     "active",
+     "Real world: NASA Glenn 10×10"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     4,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "shock",
+   "deck": "slides/week10.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S29",
+   "week": 10,
+   "day": "Fri",
+   "date": "2027-04-02",
+   "title": "Nozzles feeding ducts",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A tank feeds a pipe through a convergent nozzle. With no pipe the nozzle is choked. You add a long pipe with friction. The mass flow…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Stays at the choked value"
+      },
+      {
+       "k": "B",
+       "t": "Falls"
+      },
+      {
+       "k": "C",
+       "t": "Rises"
+      },
+      {
+       "k": "D",
+       "t": "Drops to zero"
+      }
+     ]
+    }
+   ],
+   "exit": "A Mach 2 nozzle feeds a duct with 4fL/D = 0.45. Is there a shock in the duct? Is the flow at the duct exit subsonic or sonic?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: adding a pipe to a choked nozzle"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: matching nozzle and duct"
+    ],
+    [
+     3,
+     "talk",
+     "Poll answer: the table"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: Fanno flow, nozzle-fed pipes"
+    ],
+    [
+     5,
+     "talk",
+     "Talk 2: the supersonic case"
+    ],
+    [
+     10,
+     "quiz",
+     "Quiz 8: HW8 problems 3 and 4, new numbers"
+    ],
+    [
+     3,
+     "talk",
+     "Quiz answers, right after collection"
+    ],
+    [
+     4,
+     "active",
+     "Real world: scramjet unstart"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     2,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "fanno",
+   "deck": "slides/week10.pdf#page=12",
+   "quiz": {
+    "title": "Quiz 8",
+    "graded": true,
+    "covers": "HW8 problems 3 and 4 with new numbers: a tank, convergent nozzle and pipe, and the second throat of a supersonic wind tunnel."
+   }
+  },
+  {
+   "id": "S30",
+   "week": 10,
+   "day": "Mon",
+   "date": "2027-04-05",
+   "title": "Studio C: nozzles and valves",
+   "items": [],
+   "exit": "Which of today’s three devices runs choked in normal operation, and which only sometimes?",
+   "plan": [
+    [
+     5,
+     "talk",
+     "Briefing: three devices"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: Task 1, the rocket nozzle"
+    ],
+    [
+     10,
+     "active",
+     "Task 2: the relief valve"
+    ],
+    [
+     10,
+     "active",
+     "Task 3: the wind tunnel"
+    ],
+    [
+     6,
+     "active",
+     "Deliverable: memo to the lab manager"
+    ],
+    [
+     5,
+     "talk",
+     "Debrief: answers in one place"
+    ],
+    [
+     2,
+     "talk",
+     "Real world: Block C in one slide"
+    ],
+    [
+     2,
+     "active",
+     "Exit: hand in the worksheet"
+    ]
+   ],
+   "widget": "nozzle",
+   "deck": "slides/week10.pdf#page=22",
+   "quiz": null
+  },
+  {
+   "id": "S31",
+   "week": 11,
+   "day": "Wed",
+   "date": "2027-04-07",
+   "title": "Review: one map for Block C",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A C–D nozzle with Ae/At = 2 runs at pb/p0 = 0.30. The regime is…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Normal shock inside"
+      },
+      {
+       "k": "B",
+       "t": "Over-expanded"
+      },
+      {
+       "k": "C",
+       "t": "Under-expanded"
+      },
+      {
+       "k": "D",
+       "t": "Subsonic throughout"
+      }
+     ]
+    }
+   ],
+   "exit": "Which Block C topic do you feel least ready for: choking, C–D regimes, shocks in nozzles, thrust or tunnels?",
+   "plan": [
+    [
+     1,
+     "admin",
+     "Collect HW8"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: name the regime"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: the Block C map"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: nozzle lab, midterm checks"
+    ],
+    [
+     14,
+     "active",
+     "Pair problems: two midterm-length practice problems"
+    ],
+    [
+     5,
+     "talk",
+     "Talk 2: common errors; Midterm 2 logistics"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Summary"
+    ],
+    [
+     2,
+     "admin",
+     "Formula-sheet questions"
+    ]
+   ],
+   "widget": "nozzle",
+   "deck": "slides/week11.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S32",
+   "week": 11,
+   "day": "Fri",
+   "date": "2027-04-09",
+   "title": "Midterm 2 (S22–S30)",
+   "items": [],
+   "exit": "After the exam: which problem took you longest, and why?",
+   "plan": [
+    [
+     3,
+     "admin",
+     "Seat, hand out the paper and tables, rules"
+    ],
+    [
+     45,
+     "quiz",
+     "Midterm 2: S22–S30"
+    ],
+    [
+     2,
+     "admin",
+     "Collect papers"
+    ]
+   ],
+   "widget": null,
+   "deck": "slides/week11.pdf#page=13",
+   "quiz": null
+  },
+  {
+   "id": "S33",
+   "week": 11,
+   "day": "Mon",
+   "date": "2027-04-12",
+   "title": "Oblique shocks I: turning a supersonic flow",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A Mach 2 stream meets a 10° wedge and turns through an attached oblique shock. Behind the shock the flow is…",
+     "options": [
+      {
+       "k": "A",
+       "t": "Subsonic"
+      },
+      {
+       "k": "B",
+       "t": "Supersonic"
+      },
+      {
+       "k": "C",
+       "t": "Exactly sonic"
+      },
+      {
+       "k": "D",
+       "t": "At rest on the wedge"
+      }
+     ]
+    }
+   ],
+   "exit": "Why can’t an attached oblique shock have a shock angle smaller than the Mach angle μ?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: behind a wedge shock"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: normal and tangential parts"
+    ],
+    [
+     3,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     12,
+     "active",
+     "Widget lab: oblique shock lab"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: the θ–β–M relation"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: a ramp in a Mach 2.5 intake"
+    ],
+    [
+     4,
+     "active",
+     "Real world: seeing shocks in flight"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     2,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "oblique",
+   "deck": "slides/week11.pdf#page=17",
+   "quiz": null
+  },
+  {
+   "id": "S34",
+   "week": 12,
+   "day": "Wed",
+   "date": "2027-04-14",
+   "title": "Oblique shocks II: weak and strong",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A Mach 3 stream must be turned 20°. The θ–β–M chart offers β = 37.8° or β = 82.1°. In free flight around a ramp, which shock forms?",
+     "options": [
+      {
+       "k": "A",
+       "t": "The weak one, 37.8°"
+      },
+      {
+       "k": "B",
+       "t": "The strong one, 82.1°"
+      },
+      {
+       "k": "C",
+       "t": "Both, one after the other"
+      },
+      {
+       "k": "D",
+       "t": "Neither: the shock detaches"
+      }
+     ]
+    }
+   ],
+   "exit": "Why does a Mach 3 intake keep more stagnation pressure with two 10° ramps than with one 20° ramp?",
+   "plan": [
+    [
+     2,
+     "admin",
+     "Collect project M2; return Midterm 2"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: weak or strong?"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: the two solutions"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: oblique shock lab, weak and strong"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: several small turns"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: weak or strong from a measurement"
+    ],
+    [
+     4,
+     "active",
+     "Real world: oblique shocks in intakes"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     4,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "oblique",
+   "deck": "slides/week12.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S35",
+   "week": 12,
+   "day": "Fri",
+   "date": "2027-04-16",
+   "title": "Oblique shocks III: the limits",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A Mach 1.5 stream meets a 15° wedge. What does the shock do?",
+     "options": [
+      {
+       "k": "A",
+       "t": "Weak oblique shock, attached"
+      },
+      {
+       "k": "B",
+       "t": "Strong oblique shock, attached"
+      },
+      {
+       "k": "C",
+       "t": "Detaches and stands off the nose"
+      },
+      {
+       "k": "D",
+       "t": "No shock: the flow just turns"
+      }
+     ]
+    }
+   ],
+   "exit": "A wedge’s shock is attached at Mach 2.5. The aircraft slows to Mach 1.6. What happens to the shock, and why?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: Mach 1.5 and a 15° wedge"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: the maximum turning angle"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: oblique shock lab, detachment"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: the T–s view"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: will the shock stay attached?"
+    ],
+    [
+     4,
+     "active",
+     "Real world: the blunt body"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     6,
+     "talk",
+     "Summary and Quiz 9 preview"
+    ]
+   ],
+   "widget": "oblique",
+   "deck": "slides/week12.pdf#page=12",
+   "quiz": null
+  },
+  {
+   "id": "S36",
+   "week": 12,
+   "day": "Mon",
+   "date": "2027-04-19",
+   "title": "Oblique shocks IV: reflections",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "An oblique shock turns a stream 10° toward a flat wall and hits it. What must the reflected shock do?",
+     "options": [
+      {
+       "k": "A",
+       "t": "Nothing: the wall absorbs it"
+      },
+      {
+       "k": "B",
+       "t": "Turn the flow back 10° to run along the wall"
+      },
+      {
+       "k": "C",
+       "t": "Turn it another 10° into the wall"
+      },
+      {
+       "k": "D",
+       "t": "Make the flow subsonic"
+      }
+     ]
+    }
+   ],
+   "exit": "Why is the reflected shock not a mirror image of the incident one?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: what must the reflected shock do?"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: regular reflection"
+    ],
+    [
+     3,
+     "talk",
+     "Poll answer: regular or Mach reflection"
+    ],
+    [
+     9,
+     "active",
+     "Widget lab: oblique shock lab, reflections"
+    ],
+    [
+     4,
+     "talk",
+     "Talk 2: where shocks meet"
+    ],
+    [
+     10,
+     "quiz",
+     "Quiz 9: HW9 problems 1 and 2, new numbers"
+    ],
+    [
+     3,
+     "talk",
+     "Quiz answers, right after collection"
+    ],
+    [
+     4,
+     "active",
+     "Real world: shocks on walls"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     4,
+     "talk",
+     "Week summary"
+    ]
+   ],
+   "widget": "oblique",
+   "deck": "slides/week12.pdf#page=22",
+   "quiz": {
+    "title": "Quiz 9",
+    "graded": true,
+    "covers": "HW9 problems 1 and 2 with new numbers: a single oblique shock from a wedge and its reflection from a flat wall."
+   }
+  },
+  {
+   "id": "S37",
+   "week": 13,
+   "day": "Wed",
+   "date": "2027-04-21",
+   "title": "Studio D: supersonic engine intakes",
+   "items": [],
+   "exit": "Why does the best two-ramp intake use a larger second ramp than the first?",
+   "plan": [
+    [
+     1,
+     "admin",
+     "Collect HW9"
+    ],
+    [
+     4,
+     "talk",
+     "Briefing: the aircraft and the intakes"
+    ],
+    [
+     8,
+     "active",
+     "Task 1: the pitot intake"
+    ],
+    [
+     12,
+     "active",
+     "Widget lab: Task 2, one ramp"
+    ],
+    [
+     10,
+     "active",
+     "Task 3: two ramps"
+    ],
+    [
+     6,
+     "active",
+     "Deliverable: recommendation"
+    ],
+    [
+     5,
+     "talk",
+     "Debrief: answers in one place"
+    ],
+    [
+     2,
+     "talk",
+     "Real world: Concorde’s intakes"
+    ],
+    [
+     2,
+     "active",
+     "Exit: hand in the worksheet"
+    ]
+   ],
+   "widget": "oblique",
+   "deck": "slides/week13.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S38",
+   "week": 13,
+   "day": "Fri",
+   "date": "2027-04-23",
+   "title": "Prandtl–Meyer flow I: the expansion fan",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A Mach 2 stream flows along a wall that turns 10° away from the flow at a sharp convex corner. Downstream of the corner…",
+     "options": [
+      {
+       "k": "A",
+       "t": "M rises, p falls"
+      },
+      {
+       "k": "B",
+       "t": "M falls, p rises"
+      },
+      {
+       "k": "C",
+       "t": "A shock forms at the corner"
+      },
+      {
+       "k": "D",
+       "t": "The flow separates and stops"
+      }
+     ]
+    }
+   ],
+   "exit": "Why do expansion waves stay weak while compression waves pile up into a shock?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: a convex corner"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: Mach waves and the expansion fan"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     12,
+     "active",
+     "Widget lab: expansion lab, corners"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: the Prandtl–Meyer function"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: a 15° expansion corner"
+    ],
+    [
+     4,
+     "active",
+     "Real world: the sonic boom"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "pm",
+   "deck": "slides/week13.pdf#page=15",
+   "quiz": null
+  },
+  {
+   "id": "S39",
+   "week": 13,
+   "day": "Mon",
+   "date": "2027-04-26",
+   "title": "Prandtl–Meyer flow II: corners both ways",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "A Mach 2.5 stream must be turned 10° toward itself. A gentle curved ramp and a sharp corner both do it. Which loses less stagnation pressure?",
+     "options": [
+      {
+       "k": "A",
+       "t": "The sharp corner"
+      },
+      {
+       "k": "B",
+       "t": "The gentle curve"
+      },
+      {
+       "k": "C",
+       "t": "They lose the same"
+      },
+      {
+       "k": "D",
+       "t": "Neither loses any"
+      }
+     ]
+    }
+   ],
+   "exit": "On a flat plate at angle of attack in supersonic flow, where does the drag come from if there is no friction?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: curve or corner?"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: corners both ways"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: expansion lab, flat plate"
+    ],
+    [
+     5,
+     "talk",
+     "Talk 2: the flat plate at incidence"
+    ],
+    [
+     10,
+     "quiz",
+     "Quiz 10: HW10 problems 1 and 2, new numbers"
+    ],
+    [
+     3,
+     "talk",
+     "Quiz answers, right after collection"
+    ],
+    [
+     4,
+     "active",
+     "Real world: focusing the shocks"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Week summary"
+    ]
+   ],
+   "widget": "pm",
+   "deck": "slides/week13.pdf#page=25",
+   "quiz": {
+    "title": "Quiz 10",
+    "graded": true,
+    "covers": "HW10 problems 1 and 2 with new numbers: a Prandtl–Meyer expansion corner and a flat plate at angle of attack. Bring the P–M and oblique-shock tables."
+   }
+  },
+  {
+   "id": "S40",
+   "week": 14,
+   "day": "Wed",
+   "date": "2027-04-28",
+   "title": "Prandtl–Meyer flow III: jets",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "An expansion wave travels across a supersonic jet and hits the jet’s edge, where the pressure is fixed at the ambient value. It reflects as…",
+     "options": [
+      {
+       "k": "A",
+       "t": "An expansion wave"
+      },
+      {
+       "k": "B",
+       "t": "A compression wave"
+      },
+      {
+       "k": "C",
+       "t": "Nothing: it passes out of the jet"
+      },
+      {
+       "k": "D",
+       "t": "A normal shock"
+      }
+     ]
+    }
+   ],
+   "exit": "A Mach 2 jet leaves at exactly ambient pressure. Are there any diamonds in it? Why?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: a wave hits the jet edge"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: free boundaries and reflections"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: expansion lab, jet boundaries"
+    ],
+    [
+     6,
+     "talk",
+     "Talk 2: an under-expanded jet"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: turn an under-expanded jet"
+    ],
+    [
+     4,
+     "active",
+     "Real world: the aerospike"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     5,
+     "talk",
+     "Summary and Quiz 11 preview"
+    ]
+   ],
+   "widget": "pm",
+   "deck": "slides/week14.pdf#page=2",
+   "quiz": null
+  },
+  {
+   "id": "S41",
+   "week": 14,
+   "day": "Fri",
+   "date": "2027-04-30",
+   "title": "Shock-expansion theory for airfoils",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": false,
+     "prompt": "Two supersonic wings have the same angle of attack. One is a flat plate, one a 5% thick diamond. Which has more drag?",
+     "options": [
+      {
+       "k": "A",
+       "t": "The flat plate"
+      },
+      {
+       "k": "B",
+       "t": "The diamond"
+      },
+      {
+       "k": "C",
+       "t": "The same"
+      },
+      {
+       "k": "D",
+       "t": "Neither has drag without friction"
+      }
+     ]
+    }
+   ],
+   "exit": "Why does linear theory give almost the same c_l as shock-expansion theory for a thin airfoil at small α?",
+   "plan": [
+    [
+     4,
+     "active",
+     "Warm-up poll: plate or diamond?"
+    ],
+    [
+     7,
+     "talk",
+     "Talk 1: shock-expansion theory"
+    ],
+    [
+     3,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: expansion lab, airfoils"
+    ],
+    [
+     4,
+     "talk",
+     "Talk 2: lift, drag and the best angle"
+    ],
+    [
+     10,
+     "quiz",
+     "Quiz 11: HW10 problems 3 and 4, new numbers"
+    ],
+    [
+     3,
+     "talk",
+     "Quiz answers, right after collection"
+    ],
+    [
+     4,
+     "active",
+     "Real world: the F-104’s wing"
+    ],
+    [
+     2,
+     "active",
+     "Exit ticket"
+    ],
+    [
+     3,
+     "talk",
+     "Summary"
+    ]
+   ],
+   "widget": "pm",
+   "deck": "slides/week14.pdf#page=12",
+   "quiz": {
+    "title": "Quiz 11",
+    "graded": true,
+    "covers": "HW10 problems 3 and 4 with new numbers: lift and drag of a diamond airfoil, and its best angle of attack."
+   }
+  },
+  {
+   "id": "S42",
+   "week": 14,
+   "day": "Mon",
+   "date": "2027-05-03",
+   "title": "Course wrap-up and final review",
+   "items": [
+    {
+     "id": "warmup",
+     "type": "mc",
+     "label": "Warm-up poll",
+     "multi": true,
+     "prompt": "Which of these keep the stagnation pressure p0? Pick every answer that applies.",
+     "options": [
+      {
+       "k": "A",
+       "t": "An expansion fan"
+      },
+      {
+       "k": "B",
+       "t": "A weak oblique shock"
+      },
+      {
+       "k": "C",
+       "t": "An isentropic nozzle"
+      },
+      {
+       "k": "D",
+       "t": "Fanno flow"
+      }
+     ]
+    }
+   ],
+   "exit": "Which idea from this course will you still use in five years, and where?",
+   "plan": [
+    [
+     2,
+     "admin",
+     "Collect HW10 and final reports"
+    ],
+    [
+     4,
+     "active",
+     "Warm-up poll: which keep p0?"
+    ],
+    [
+     8,
+     "talk",
+     "Talk 1: the course map"
+    ],
+    [
+     2,
+     "talk",
+     "Poll answer"
+    ],
+    [
+     10,
+     "active",
+     "Widget lab: oblique shock lab, final review"
+    ],
+    [
+     9,
+     "active",
+     "Pair problem: one problem, three blocks"
+    ],
+    [
+     5,
+     "talk",
+     "Talk 2: the final exam"
+    ],
+    [
+     5,
+     "active",
+     "Course evaluation and exit ticket"
+    ],
+    [
+     5,
+     "talk",
+     "Course summary"
+    ]
+   ],
+   "widget": "oblique",
+   "deck": "slides/week14.pdf#page=22",
+   "quiz": null
   }
  ],
  "schedule": [

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oblique shock lab: the θ–β–M relation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.fig.wd{min-height:250px}.fig.tb{min-height:280px}
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 14 · Weeks 11–13, S33–S37</p><h1>Oblique shock lab: what happens when a supersonic flow meets a wedge?</h1><p class="lead">A supersonic stream turned into itself by a wedge or a ramp turns through an oblique shock. The shock angle β depends on the Mach number and the turning angle θ. Most of the time there are two possible angles, a weak one and a strong one; above a maximum turning angle there is none, and the shock stands off the body. Turn on the wall reflection to see what happens when the shock hits a flat wall.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2>The wedge, and the θ–β–M chart</h2>
+<div class="fig wd" id="wd"></div>
+<div class="fig tb" id="tb"></div>
+<div class="legend"><span><i style="background:var(--orange)"></i>Your shock</span><span><i style="background:var(--blue)"></i>θ–β curve at your Mach number</span><span><i style="background:var(--line)"></i>Other Mach numbers</span><span><i style="background:var(--ink)"></i>Maximum deflection</span></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>Flow and wedge</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="M">Upstream Mach number M₁ <output data-u="" data-d="2"></output></label><input id="M" type="range" min="1.05" max="6" step="0.01" value="2"></div>
+<div class="knob"><label for="th">Turning angle θ <output data-u="°" data-d="1"></output></label><input id="th" type="range" min="0" max="45" step="0.1" value="10"></div>
+<div class="knob"><label><input type="checkbox" id="strong"> Show the strong solution</label></div>
+<div class="knob"><label><input type="checkbox" id="refl"> Reflect the shock from a flat wall</label></div>
+<p class="note" style="margin:0">Air, γ = 1.4. Angles from the upstream flow direction.</p>
+</div>
+<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A Mach 2 stream meets a 10° wedge. Is the shock angle closer to 10°, 30°, 40° or 90°? Is the flow behind it supersonic or subsonic?</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Mach 2, 10° wedge”. Read β, M₂ and p₂/p₁.</li><li>Raise θ slowly. At what angle does the shock detach?</li><li>Tick “strong solution”. What changes about M₂?</li><li>Tick “reflect”. How much does the reflected shock raise the pressure again?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why is there a maximum turning angle at each Mach number? Why is the normal shock just an oblique shock with β = 90°?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Oblique shock relations for a calorically perfect gas (γ = 1.4): tan θ = 2 cot β (M₁² sin²β − 1)/(M₁²(γ + cos 2β) + 2); the normal component M₁ sin β obeys the normal-shock relations, and M₂ = M_n2/sin(β − θ) (Babu, Fundamentals of Gas Dynamics, Ch 7). Regular reflection from a flat wall: the reflected shock turns the flow back by θ from M₂; if θ is more than M₂ can turn, the reflection is irregular (a Mach reflection) and the widget says so. The wedge drawing is to scale in angle only.</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const P=[{n:'Mach 2, 10° wedge',M:2,th:10,s:false,r:false},{n:'Mach 3, 20° ramp',M:3,th:20,s:false,r:false},{n:'Detached: Mach 1.5, 15°',M:1.5,th:15,s:false,r:false},
+ {n:'Strong solution, Mach 2',M:2,th:15,s:true,r:false},{n:'Wall reflection, Mach 2.5',M:2.5,th:10,s:false,r:true},{n:'Mach reflection, Mach 1.8',M:1.8,th:12,s:false,r:true}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];$('M').value=p.M;$('th').value=p.th;$('strong').checked=p.s;$('refl').checked=p.r;clearPresets();b.setAttribute('aria-pressed','true');run();});
+const D=Math.PI/180;
+const thOf=(M,b)=>{const t=2/Math.tan(b)*(M*M*Math.sin(b)**2-1)/(M*M*(g+Math.cos(2*b))+2);return Math.atan(t);};
+function bmax(M){let lo=Math.asin(1/M),hi=Math.PI/2;for(let i=0;i<100;i++){const a=lo+(hi-lo)/3,c=hi-(hi-lo)/3;if(thOf(M,a)<thOf(M,c))lo=a;else hi=c;}return (lo+hi)/2;}
+function beta(M,th,strong){const bm=bmax(M),tm=thOf(M,bm);if(th>tm)return null;if(th<=0)return strong?Math.PI/2:Math.asin(1/M);
+  let lo=strong?bm:Math.asin(1/M)+1e-9,hi=strong?Math.PI/2:bm;for(let i=0;i<100;i++){const m=(lo+hi)/2;const v=thOf(M,m)-th;if(strong?(v>0):(v<0))lo=m;else hi=m;}return (lo+hi)/2;}
+function jump(M,b,th){const Mn=M*Math.sin(b);const Mn2=Math.sqrt((1+(g-1)/2*Mn*Mn)/(g*Mn*Mn-(g-1)/2));const p=1+2*g/(g+1)*(Mn*Mn-1);
+  const T=p*(2+(g-1)*Mn*Mn)/((g+1)*Mn*Mn);const r=(g+1)*Mn*Mn/(2+(g-1)*Mn*Mn);const p0=Math.pow(r,g/(g-1))*Math.pow(1/p,1/(g-1));return {Mn,M2:Mn2/Math.sin(b-th),p,T,p0};}
+function run(){outs();
+  const M=+$('M').value,th=+$('th').value*D,strong=$('strong').checked,refl=$('refl').checked;
+  const bm=bmax(M),tm=thOf(M,bm),b=beta(M,th,strong);const det=b===null;
+  // wedge drawing
+  const s=$('wd'),W=s.clientWidth,H=s.clientHeight;const x0=W*0.28,y0=H*0.78,L=W*0.7;
+  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wedge and shock">`;
+  for(let i=0;i<5;i++){const y=y0-14-i*(y0-20)/5;o+=`<line x1="10" y1="${y}" x2="${x0-30}" y2="${y}" stroke="${css('--mute')}" stroke-width="1.5" marker-end="url(#ar)"/>`;}
+  o+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${css('--mute')}"/></marker></defs>`;
+  o+=`<line x1="10" y1="${y0}" x2="${x0}" y2="${y0}" stroke="${css('--ink')}" stroke-width="3"/>`;
+  const wx=x0+L*Math.cos(th),wy=y0-L*Math.sin(th);
+  o+=`<path d="M${x0} ${y0} L${wx} ${wy} L${wx} ${y0} Z" fill="${css('--line')}" stroke="${css('--ink')}" stroke-width="2.5"/>`;
+  o+=`<text x="${x0+90}" y="${y0+18}" font-size="13" fill="${css('--ink')}">θ = ${f(th/D,1)}°</text>`;
+  if(!det){const R=Math.min(L*1.1,(y0-10)/Math.sin(b));const sx=x0+R*Math.cos(b),sy=y0-R*Math.sin(b);
+    o+=`<line x1="${x0}" y1="${y0}" x2="${sx}" y2="${sy}" stroke="${css('--orange')}" stroke-width="4"/>`;
+    o+=`<text x="${x0+0.55*R*Math.cos(b)-10}" y="${y0-0.55*R*Math.sin(b)}" font-size="13" font-weight="700" fill="${css('--orange')}" text-anchor="end">β = ${f(b/D,1)}°</text>`;
+    if(refl){o+=`<line x1="${x0-20}" y1="${sy}" x2="${W-10}" y2="${sy}" stroke="${css('--ink')}" stroke-width="3"/>`;const j0=jump(M,b,th);const b2=j0.M2>1?beta(j0.M2,th,false):null;if(b2!==null){const a=b2-th,len=(W-10-sx)/Math.cos(a);o+=`<line x1="${sx}" y1="${sy}" x2="${sx+len*Math.cos(a)}" y2="${sy+len*Math.sin(a)}" stroke="${css('--orange')}" stroke-width="3" stroke-dasharray="8 5"/>`;}else{o+=`<line x1="${sx}" y1="${sy}" x2="${sx}" y2="${sy+40}" stroke="${css('--warn')}" stroke-width="5"/>`;}}
+  } else {o+=`<path d="M${x0-40} ${y0-H*0.6} Q ${x0-70} ${y0-10} ${x0-40} ${y0}" stroke="${css('--warn')}" stroke-width="4" fill="none"/><text x="${x0-80}" y="${y0-H*0.62}" font-size="13" font-weight="700" fill="${css('--warn')}">detached bow shock</text>`;}
+  s.innerHTML=o+'</svg>';
+  // theta-beta chart
+  const t=$('tb'),W2=t.clientWidth,H2=t.clientHeight,nar=W2<520,P2={l:56,r:16,t:12,b:40};
+  const xs=scale(0,50,P2.l,W2-P2.r),ys=scale(0,90,H2-P2.b,P2.t);
+  let o2=`<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="theta beta Mach chart">`+axes(W2,H2,P2,xs,ys,[0,50],[0,90],'Turning angle θ (degrees)','Shock angle β (degrees)',nar);
+  const curve=(m,c,w)=>{const pts=[];const mu=Math.asin(1/m);for(let i=0;i<=200;i++){const bb=mu+(Math.PI/2-mu)*i/200;const tt=thOf(m,bb);if(tt>=0)pts.push([xs(tt/D),ys(bb/D)]);}return `<path d="${path(pts)}" stroke="${c}" stroke-width="${w}" fill="none"/>`;};
+  [1.2,1.5,2,3,5,10].forEach(m=>{o2+=curve(m,css('--line'),1.5);});
+  o2+=curve(M,css('--blue'),3);
+  const mx=[];[1.05,1.1,1.2,1.3,1.5,1.7,2,2.5,3,4,5,7,10].forEach(m=>{const bb=bmax(m);mx.push([xs(thOf(m,bb)/D),ys(bb/D)]);});
+  o2+=`<path d="${path(mx)}" stroke="${css('--ink')}" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>`;
+  if(!det)o2+=`<circle cx="${xs(th/D)}" cy="${ys(b/D)}" r="7" fill="${css('--orange')}"/>`;
+  else o2+=`<line x1="${xs(th/D)}" y1="${P2.t}" x2="${xs(th/D)}" y2="${H2-P2.b}" stroke="${css('--warn')}" stroke-width="2"/>`;
+  t.innerHTML=o2+'</svg>';
+  const rd=[['big',det?'Detached':f(b/D,2)+'°','Shock angle β'],['',f(tm/D,2)+'°','Maximum turning angle θ_max']];
+  let msg;
+  if(!det){const j=jump(M,b,th);rd.push(['',f(j.Mn,3),'Normal Mach number M₁ sin β'],['',f(j.M2,3),'Downstream Mach number M₂'],['',f(j.p,3),'p₂/p₁'],['',f(j.T,3),'T₂/T₁'],['',f(j.p0,4),'p₀₂/p₀₁']);
+    msg=['verdict ok',(strong?'Strong':'Weak')+' oblique shock: the flow turns '+f(th/D,1)+'° and leaves at Mach '+f(j.M2,2)+(j.M2<1?' (subsonic).':' (still supersonic).')];
+    if(refl){const b2=beta(j.M2,th,false);
+      if(j.M2<=1||b2===null){msg=['verdict bad','The flow behind the first shock (Mach '+f(j.M2,2)+') cannot turn back by '+f(th/D,1)+'°: regular reflection is impossible. A Mach reflection forms, with a normal-shock stem at the wall.'];}
+      else{const j2=jump(j.M2,b2,th);rd.push(['',f(b2/D,2)+'°','Reflected shock angle (to the flow behind shock 1)'],['',f((b2-th)/D,2)+'°','Reflected shock angle to the wall'],['',f(j2.M2,3),'Mach number after reflection M₃'],['',f(j.p*j2.p,3),'p₃/p₁']);
+        msg=['verdict ok','Regular reflection: the reflected shock turns the flow back parallel to the wall. It meets slower flow (Mach '+f(j.M2,2)+'), so it sits steeper to that flow ('+f(b2/D,1)+'° against '+f(b/D,1)+'°). Pressure rises again: p₃/p₂ = '+f(j2.p,3)+'.'];}}
+    if(strong&&!refl)msg=['verdict mid','Strong solution: the flow behind is subsonic (Mach '+f(j.M2,2)+'). In practice the weak shock forms unless the downstream pressure is raised.'];}
+  else msg=['verdict bad','θ = '+f(th/D,1)+'° is more than the '+f(tm/D,1)+'° a Mach '+f(M,2)+' stream can turn through an attached shock. The shock detaches and stands off the nose as a curved bow shock.'];
+  $('reads').innerHTML=rd.map(([c,b2,l])=>`<div class="read ${c}"><b>${b2}</b><span>${l}</span></div>`).join('');
+  const v=$('verdict');v.className=msg[0];v.textContent=msg[1];
+}
+['M','th','strong','refl'].forEach(i=>$(i).addEventListener('input',()=>{clearPresets();run();}));
+const ro=new ResizeObserver(()=>run());ro.observe($('tb'));
+}
+</script></body></html>

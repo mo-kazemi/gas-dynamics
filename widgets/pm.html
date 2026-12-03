@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Expansion lab: Prandtl–Meyer flow and supersonic airfoils</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise bench instrument for a gas-dynamics class: calm, exact, inviting to poke.
+   IDEA: a lab instrument panel: live picture of the physics, labelled knobs, big readouts.
+   PICTURE: the physics drawn large (diagram, chart or animation) that responds to every knob.
+   COLOUR and TYPE: course deck palette: navy ink, warm paper, blue signal, orange accent; Space Grotesk + Inter.
+   LAYOUT: title band, then picture beside controls and readouts, then guided tasks; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#F7F6F2,#0F1B2D);--panel:light-dark(#FFFFFF,#16263D);--ink:light-dark(#13233A,#E8EDF4);--mute:light-dark(#5D6878,#9FB0C6);--line:light-dark(#D9DEE6,#2A3D58);--blue:light-dark(#1F5FA8,#7FB0EE);--orange:light-dark(#B8621A,#F0A35A);--teal:light-dark(#2E8B7A,#6FD1BE);--warn:light-dark(#A8322A,#FF8A80);--soft:light-dark(#ECF1F8,#1C304C)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,42px)}h2{font-size:22px}h3{font-size:17px}
+.band{padding:clamp(20px,3.5vw,44px) max(4vw,16px)}
+.top{background:#13233A;color:#F2F1EC;padding-bottom:22px}
+.top .tag{font-size:14px;color:#BFD0E4;margin:0 0 8px}
+.top p.lead{max-width:70ch;margin:10px 0 0;color:#DCE5F0}
+.wrap{max-width:1240px;margin:0 auto}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:380px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:grid;gap:14px}
+.knob label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.knob output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px}
+button{cursor:pointer;font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{font-size:14px;min-height:40px}
+.presets button[aria-pressed=true]{background:var(--blue);color:var(--panel);border-color:var(--blue)}
+.reads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.read{background:var(--soft);border-radius:10px;padding:10px 12px}
+.read b{display:block;font:700 clamp(22px,3vw,28px)/1.1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read span{font-size:13px;color:var(--mute)}
+.read.big{grid-column:1/-1}.read.big b{font-size:clamp(28px,4vw,38px)}
+.verdict{border-radius:10px;padding:12px 14px;font-weight:600}
+.ok{background:light-dark(#E3F2EE,#173A36);color:var(--teal)}.bad{background:light-dark(#F8E3E1,#3D1F1E);color:var(--warn)}.mid{background:light-dark(#FBEBDC,#3A2A18);color:var(--orange)}
+.tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.tasks .card p{margin:8px 0 0}.tasks ol{margin:8px 0 0;padding-left:20px}
+.step{font-size:13px;font-weight:700;color:var(--orange);text-transform:none}
+.note{font-size:14px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+footer{font-size:14px;color:var(--mute)}
+svg text{font-family:Inter,sans-serif}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.tasks{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.fig.cn{min-height:260px}.fig.cp{min-height:220px}
+</style></head><body>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 15 · Weeks 13–14, S38–S41</p><h1>Expansion lab: turning a supersonic flow away from itself</h1><p class="lead">When a supersonic stream turns away from itself, around a convex corner, it does not shock: it spreads through a fan of Mach waves, and it speeds up. The Prandtl–Meyer function ν(M) tells you how far. Switch to the airfoil to combine expansion fans with oblique shocks and find the lift and drag of a supersonic wing section.</p></div></header>
+<main class="band"><div class="wrap main">
+<div class="card"><h2 id="ftitle">The corner and the expansion fan</h2>
+<div class="fig cn" id="cn"></div>
+<div class="fig cp" id="cp"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Expansion fan (Mach waves)</span><span><i style="background:var(--orange)"></i>Oblique shock</span><span><i style="background:var(--ink)"></i>Wall or airfoil</span></div></div>
+<div class="ctrl">
+<div class="card ctrl"><h2>Flow</h2><div class="presets" id="pre"></div>
+<div class="knob"><label for="mode">What to show</label><select id="mode"><option value="corner">Convex corner</option><option value="foil">Diamond airfoil</option></select></div>
+<div class="knob"><label for="M">Upstream Mach number M₁ <output data-u="" data-d="2"></output></label><input id="M" type="range" min="1.05" max="5" step="0.01" value="2"></div>
+<div class="knob" id="kth"><label for="th">Turning angle θ <output data-u="°" data-d="1"></output></label><input id="th" type="range" min="0" max="60" step="0.1" value="10"></div>
+<div class="knob" id="kal"><label for="al">Angle of attack α <output data-u="°" data-d="1"></output></label><input id="al" type="range" min="0" max="15" step="0.1" value="4"></div>
+<div class="knob" id="ktc"><label for="tc">Thickness ratio t/c <output data-u="" data-d="3"></output></label><input id="tc" type="range" min="0" max="0.15" step="0.001" value="0.05"></div>
+<p class="note" style="margin:0">Air, γ = 1.4. t/c = 0 is a flat plate. Linear theory: Ackeret.</p>
+</div>
+<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+</div></div></main>
+<section class="band" style="padding-top:0"><div class="wrap tasks">
+<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A Mach 2 stream turns 10° away from itself around a corner. Does it speed up or slow down? Does its pressure rise or fall? Does its stagnation pressure change?</p></div>
+<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Mach 2, 10° corner”. Read M₂, p₂/p₁ and the fan angles.</li><li>Raise θ until the flow expands to vacuum. What is that angle?</li><li>Click “Flat plate, Mach 2, 5°”. Compare c_l with linear theory.</li><li>Click “Diamond airfoil”. What does thickness do to c_d, and to c_l?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why is an expansion fan isentropic while a compression turn makes a shock? Why does a supersonic flat plate have drag even with no friction?</p></div>
+</div></section>
+<footer class="band"><div class="wrap">Prandtl–Meyer function for a calorically perfect gas (γ = 1.4): ν(M) = √((γ + 1)/(γ − 1)) atan√((γ − 1)(M² − 1)/(γ + 1)) − atan√(M² − 1); a turn θ away from the flow gives ν(M₂) = ν(M₁) + θ, isentropically. Compression turns use the oblique-shock relations (weak solution). Shock-expansion theory for the diamond airfoil treats each face separately and ignores wave interactions and friction; Ackeret’s linear theory: c_l = 4α/√(M² − 1), c_d = 4(α² + (t/c)²)/√(M² − 1) (Babu, Ch 8; Anderson, Modern Compressible Flow, Ch 4).</div></footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
+const g=1.4,R=287,cp=1005;
+const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
+function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
+function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
+function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
+function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
+function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
+function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
+const D=Math.PI/180;
+const P=[{n:'Mach 2, 10° corner',mode:'corner',M:2,th:10},{n:'Mach 1.5, 30° corner',mode:'corner',M:1.5,th:30},{n:'Expand to vacuum, Mach 2',mode:'corner',M:2,th:60},
+ {n:'Flat plate, Mach 2, 5°',mode:'foil',M:2,al:5,tc:0},{n:'Diamond airfoil, Mach 2',mode:'foil',M:2,al:4,tc:0.05},{n:'Thin wing, Mach 2',mode:'foil',M:2,al:3,tc:0.03}];
+$('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];$('mode').value=p.mode;['M','th','al','tc'].forEach(k=>{if(p[k]!==undefined)$(k).value=p[k];});clearPresets();b.setAttribute('aria-pressed','true');run();});
+const nuF=M=>Math.sqrt((g+1)/(g-1))*Math.atan(Math.sqrt((g-1)/(g+1)*(M*M-1)))-Math.atan(Math.sqrt(M*M-1));
+const NUMAX=(Math.sqrt((g+1)/(g-1))-1)*Math.PI/2;
+function Mnu(v){let lo=1,hi=200;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(nuF(m)<v)lo=m;else hi=m;}return (lo+hi)/2;}
+const thOf=(M,b)=>Math.atan(2/Math.tan(b)*(M*M*Math.sin(b)**2-1)/(M*M*(g+Math.cos(2*b))+2));
+function bmax(M){let lo=Math.asin(1/M),hi=Math.PI/2;for(let i=0;i<100;i++){const a=lo+(hi-lo)/3,c=hi-(hi-lo)/3;if(thOf(M,a)<thOf(M,c))lo=a;else hi=c;}return (lo+hi)/2;}
+function shock(M,th){const bm=bmax(M);if(th>thOf(M,bm))return null;let lo=Math.asin(1/M)+1e-9,hi=bm;for(let i=0;i<100;i++){const m=(lo+hi)/2;if(thOf(M,m)<th)lo=m;else hi=m;}const b=(lo+hi)/2;
+  const Mn=M*Math.sin(b),Mn2=Math.sqrt((1+(g-1)/2*Mn*Mn)/(g*Mn*Mn-(g-1)/2)),p=1+2*g/(g+1)*(Mn*Mn-1),r=(g+1)*Mn*Mn/(2+(g-1)*Mn*Mn);
+  return {b,M2:Mn2/Math.sin(b-th),p,p0:Math.pow(r,g/(g-1))*Math.pow(1/p,1/(g-1))};}
+function expand(M,th){const v=nuF(M)+th;if(v>=NUMAX)return {vac:true};const M2=Mnu(v);return {M2,p:PP(M)/PP(M2),p0:1};}
+function turn(M,th){return th>=0?shock(M,th):expand(M,-th);} // th>0 compression
+function run(){outs();
+  const mode=$('mode').value,M=+$('M').value;const foil=mode==='foil';
+  $('kth').style.display=foil?'none':'';$('kal').style.display=foil?'':'none';$('ktc').style.display=foil?'':'none';
+  $('ftitle').textContent=foil?'The airfoil, its waves, and the pressure on each face':'The corner and the expansion fan';
+  const s=$('cn'),W=s.clientWidth,H=s.clientHeight;let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${foil?'Diamond airfoil with shocks and expansion fans':'Convex corner with expansion fan'}">`;
+  const t=$('cp'),W2=t.clientWidth,H2=t.clientHeight;let o2=`<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="${foil?'Pressure coefficient on each face':'Pressure and Mach number through the fan'}">`;
+  let rd=[],msg;
+  if(!foil){const th=+$('th').value*D;const ex=expand(M,th);const mu1=Math.asin(1/M);
+    const x0=W*0.4,y0=H*0.42,L=W*0.55;
+    o+=`<line x1="10" y1="${y0}" x2="${x0}" y2="${y0}" stroke="${css('--ink')}" stroke-width="3"/>`;
+    const thd=Math.min(th,ex.vac?NUMAX:th);const wx=x0+L*Math.cos(thd),wy=y0+L*Math.sin(thd);
+    o+=`<line x1="${x0}" y1="${y0}" x2="${wx}" y2="${wy}" stroke="${css('--ink')}" stroke-width="3"/>`;
+    for(let i=0;i<5;i++){const y=y0-20-i*(y0-30)/5;o+=`<line x1="12" y1="${y}" x2="${x0*0.7}" y2="${y}" stroke="${css('--mute')}" stroke-width="1.5"/>`;}
+    const M2=ex.vac?60:ex.M2;const mu2=Math.asin(1/M2);
+    const n=9;for(let i=0;i<=n;i++){const a1=Math.PI-mu1,a2=Math.PI-mu2+thd;const a=a1+(a2-a1)*i/n;const R=Math.min(H*0.9,y0/Math.sin(Math.max(0.05,Math.PI-a))||H);
+      const len=Math.min(R,W);o+=`<line x1="${x0}" y1="${y0}" x2="${x0-len*Math.cos(a)}" y2="${y0-len*Math.sin(a)}" stroke="${css('--blue')}" stroke-width="${i===0||i===n?2.5:1.2}"/>`;}
+    o+=`<text x="${x0+12}" y="${y0-6}" font-size="13" fill="${css('--ink')}">θ = ${f(th/D,1)}°</text>`;
+    s.innerHTML=o+'</svg>';
+    // p/p1 and M through the fan vs turning
+    const Pd={l:56,r:56,t:12,b:40};const xs=scale(0,Math.max(5,th/D),Pd.l,W2-Pd.r);const ys=scale(0,1,H2-Pd.b,Pd.t);
+    o2+=axes(W2,H2,Pd,xs,ys,[0,+Math.max(5,th/D).toFixed(1)],[0,1],'Turning so far (degrees)','p/p₁',W2<520);
+    const pts=[],ptm=[];const Mtop=ex.vac?6:Math.max(ex.M2,M)*1.1;const ys2=scale(0,Mtop,H2-Pd.b,Pd.t);
+    for(let i=0;i<=120;i++){const a=th*i/120;const e=expand(M,a);if(e.vac)break;pts.push([xs(a/D),ys(e.p)]);ptm.push([xs(a/D),ys2(e.M2)]);}
+    o2+=`<path d="${path(pts)}" stroke="${css('--blue')}" stroke-width="3" fill="none"/><path d="${path(ptm)}" stroke="${css('--orange')}" stroke-width="3" fill="none" stroke-dasharray="6 4"/>`;
+    o2+=`<text x="${W2-Pd.r+6}" y="${Pd.t+12}" font-size="12" fill="${css('--orange')}">M (dashed,</text><text x="${W2-Pd.r+6}" y="${Pd.t+26}" font-size="12" fill="${css('--orange')}">0–${f(Mtop,1)})</text>`;
+    t.innerHTML=o2+'</svg>';
+    rd=[['big',ex.vac?'∞':f(ex.M2,3),'Downstream Mach number M₂'],['',f(nuF(M)/D,2)+'°','ν(M₁)'],['',ex.vac?'—':f((nuF(M)+th)/D,2)+'°','ν(M₂) = ν(M₁) + θ'],
+        ['',ex.vac?'0':f(ex.p,4),'p₂/p₁'],['',f(mu1/D,2)+'°','First Mach line, μ₁'],['',ex.vac?'—':f(Math.asin(1/ex.M2)/D,2)+'°','Last Mach line, μ₂ (to the turned wall)'],['','1.0000','p₀₂/p₀₁: isentropic'],['',f((NUMAX-nuF(M))/D,1)+'°','Largest possible turn (to vacuum)']];
+    msg=ex.vac?['verdict bad','Past '+f((NUMAX-nuF(M))/D,1)+'° the gas would expand to zero pressure: the flow cannot follow the wall and leaves a vacuum region next to it.']:['verdict ok','Isentropic expansion: the flow speeds up from Mach '+f(M,2)+' to '+f(ex.M2,2)+' and the pressure falls to '+f(ex.p*100,1)+'% of p₁, with no loss of p₀.'];
+  } else {
+    const al=+$('al').value*D,tc=+$('tc').value,ep=Math.atan(tc);const c=W*0.55,x0=W*0.2,y0=H*0.5;
+    const R=(x,y)=>[x0+(x*Math.cos(al)+y*Math.sin(al))*c,y0-(-x*Math.sin(al)+y*Math.cos(al))*c];
+    const pts=[[0,0],[0.5,tc/2],[1,0],[0.5,-tc/2]].map(p=>R(p[0],p[1]));
+    o+=`<path d="M${pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')} Z" fill="${css('--line')}" stroke="${css('--ink')}" stroke-width="2.5"/>`;
+    for(let i=0;i<5;i++){const y=y0-H*0.36+i*H*0.18;o+=`<line x1="10" y1="${y}" x2="${x0-30}" y2="${y}" stroke="${css('--mute')}" stroke-width="1.5"/>`;}
+    // faces: upper front turn = ep - al (compression if >0); lower front = ep + al; rears expand 2ep
+    const fu=turn(M,ep-al),fl=turn(M,ep+al);let bad=false;
+    if(!fu||!fl||fu.vac||fl.vac)bad=true;
+    let ru=null,rl=null;if(!bad){ru=expand(fu.M2,2*ep);rl=expand(fl.M2,2*ep);if(ru.vac||rl.vac)bad=true;}
+    if(bad){s.innerHTML=o+'</svg>';t.innerHTML=o2+'</svg>';
+      $('reads').innerHTML=`<div class="read big"><b>—</b><span>Shock detaches</span></div>`;const v=$('verdict');v.className='verdict bad';v.textContent='A compression turn here is more than the flow can make with an attached shock: the bow shock detaches and shock-expansion theory no longer applies. Lower α or t/c, or raise M₁.';return;}
+    const pu1=fu.p,pl1=fl.p,pu2=fu.p*ru.p,pl2=fl.p*rl.p;const q=g*M*M/2;const cp=p=>(p-1)/q;
+    // panel forces in body frame, chord 1, panel length h = 0.5/cos ep
+    const h=0.5/Math.cos(ep);let Fx=0,Fy=0;
+    const panel=(cpv,nx,ny)=>{Fx+=-cpv*nx*h;Fy+=-cpv*ny*h;};
+    panel(cp(pu1),-Math.sin(ep),Math.cos(ep));panel(cp(pu2),Math.sin(ep),Math.cos(ep));panel(cp(pl1),-Math.sin(ep),-Math.cos(ep));panel(cp(pl2),Math.sin(ep),-Math.cos(ep));
+    const cl=Fy*Math.cos(al)-Fx*Math.sin(al),cd=Fx*Math.cos(al)+Fy*Math.sin(al);const B=Math.sqrt(M*M-1);
+    const clA=4*al/B,cdA=4*(al*al+tc*tc)/B;
+    // waves (schematic)
+    const le=pts[0],te=pts[2],up=pts[1],lo=pts[3];const sh=(p0,ang,col,len=H*0.45)=>`<line x1="${p0[0]}" y1="${p0[1]}" x2="${p0[0]+len*Math.cos(ang)}" y2="${p0[1]-len*Math.sin(ang)}" stroke="${col}" stroke-width="2.5"/>`;
+    o+= (ep-al>0? sh(le,fu.b,css('--orange')) : sh(le,Math.asin(1/M),css('--blue')));
+    o+= sh(le,-(fl.b),css('--orange'));
+    o+= sh(up,Math.asin(1/fu.M2)-0,css('--blue'),H*0.35)+sh(up,Math.asin(1/ru.M2)-2*ep,css('--blue'),H*0.35);
+    o+= sh(lo,-Math.asin(1/fl.M2),css('--blue'),H*0.35)+sh(lo,-(Math.asin(1/rl.M2)-2*ep),css('--blue'),H*0.35);
+    s.innerHTML=o+'</svg>';
+    // Cp bars
+    const Pd={l:56,r:16,t:16,b:40};const vals=[['Upper front',cp(pu1)],['Upper rear',cp(pu2)],['Lower front',cp(pl1)],['Lower rear',cp(pl2)]];
+    const mx=Math.max(0.1,...vals.map(v=>Math.abs(v[1])))*1.15;const ys=scale(-mx,mx,H2-Pd.b,Pd.t);const bw=(W2-Pd.l-Pd.r)/4;
+    o2+=`<line x1="${Pd.l}" y1="${ys(0)}" x2="${W2-Pd.r}" y2="${ys(0)}" stroke="${css('--ink')}"/><text x="${Pd.l-8}" y="${ys(mx*0.9)}" font-size="12" text-anchor="end" fill="${css('--mute')}">+${f(mx*0.9,2)}</text><text x="${Pd.l-8}" y="${ys(-mx*0.9)}" font-size="12" text-anchor="end" fill="${css('--mute')}">−${f(mx*0.9,2)}</text><text transform="translate(14 ${(H2)/2}) rotate(-90)" font-size="14" text-anchor="middle" fill="${css('--mute')}">Pressure coefficient Cp</text>`;
+    vals.forEach((v,i)=>{const x=Pd.l+i*bw+bw*0.2,y=Math.min(ys(0),ys(v[1])),hh=Math.abs(ys(v[1])-ys(0));o2+=`<rect x="${x}" y="${y}" width="${bw*0.6}" height="${hh}" fill="${v[1]>0?css('--orange'):css('--blue')}"/><text x="${x+bw*0.3}" y="${H2-Pd.b+18}" font-size="12" text-anchor="middle" fill="${css('--mute')}">${v[0]}</text><text x="${x+bw*0.3}" y="${v[1]>0?y-4:y+hh+14}" font-size="12" text-anchor="middle" fill="${css('--ink')}">${f(v[1],3)}</text>`;});
+    t.innerHTML=o2+'</svg>';
+    rd=[['big',f(cl,4),'Lift coefficient c_l (shock-expansion)'],['',f(cd,5),'Drag coefficient c_d (wave drag)'],['',f(clA,4),'c_l, linear theory'],['',f(cdA,5),'c_d, linear theory'],['',cd>0?f(cl/cd,2):'—','Lift-to-drag ratio'],
+        ['',f(pu1,3)+' / '+f(pu2,3),'Upper faces p/p∞'],['',f(pl1,3)+' / '+f(pl2,3),'Lower faces p/p∞']];
+    msg=['verdict ok','Lower faces are pushed up harder than upper faces are pulled down; the net force leans back from vertical, so a supersonic airfoil has wave drag even without friction. Linear theory is within '+f(Math.abs(cl/clA-1)*100,1)+'% on c_l here.'];
+  }
+  $('reads').innerHTML=rd.map(([cc,b2,l])=>`<div class="read ${cc}"><b>${b2}</b><span>${l}</span></div>`).join('');
+  const v=$('verdict');v.className=msg[0];v.textContent=msg[1];
+}
+['M','th','al','tc','mode'].forEach(i=>$(i).addEventListener('input',()=>{clearPresets();run();}));
+const ro=new ResizeObserver(()=>run());ro.observe($('cp'));
+}
+</script></body></html>
