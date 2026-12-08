@@ -69,7 +69,46 @@ svg text{font-family:Inter,sans-serif}
 <div><p class="note" style="margin:0 0 6px">Gas</p><div class="gas" id="gas"><button type="button" data-g="1.4" data-r="287" aria-pressed="true">Air, γ = 1.4</button><button type="button" data-g="1.667" data-r="2077" aria-pressed="false">Helium, γ = 1.67</button><button type="button" data-g="1.289" data-r="188.9" aria-pressed="false">CO₂, γ = 1.29</button></div></div>
 </div>
 <div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
-</div></div></main>
+</div></div></main><section class="band" style="padding-top:0"><div class="wrap">
+<div class="card" id="simcard">
+<p class="step">Live simulation · S11</p>
+<h2>Watch a shock form: push a piston into still air</h2>
+<p class="note" style="margin:6px 0 0">The explorer above gives the jump. This simulation shows where a shock comes from. A piston speeds up gently, so it sends out a smooth compression. Every bit of compressed gas is a little hotter and is already moving, so later parts of the wave travel faster and catch the front: the wave steepens until it is a shock. Pull the piston back instead and the wave spreads out.</p>
+<div class="fig sn" id="sn"></div>
+<div class="simgrid" style="margin-top:6px">
+<div class="knob"><label for="sup"><span>Final piston speed (negative pulls it back)</span> <output id="supo"></output></label><input id="sup" type="range" min="-250" max="400" step="5" value="200"></div>
+<div class="knob"><label for="str"><span>Time to reach that speed</span> <output id="stro"></output></label><input id="str" type="range" min="0.2" max="5" step="0.1" value="2"></div>
+</div>
+<div class="bar"><button type="button" class="go" id="sgo">Start the piston ▶</button><button type="button" id="srs">Reset</button>
+<div class="seg" id="sspd"><button type="button" data-s="0.25" aria-pressed="false">Slow</button><button type="button" data-s="1" aria-pressed="true">Normal</button><button type="button" data-s="3" aria-pressed="false">Fast</button></div>
+<span class="clock" id="sclk">0.00 ms</span></div>
+<div class="simgrid">
+<div><p class="sub">PRESSURE ALONG THE TUBE, A SNAPSHOT EVERY 1 ms</p><div class="fig sp" id="sp"></div>
+<div class="legend"><span><i style="background:var(--ink)"></i>Now</span><span><i style="background:var(--mute)"></i>Earlier</span></div></div>
+<div><p class="sub">WAVE DIAGRAM (x–t)</p><div class="fig sm" id="sx"></div>
+<div class="legend"><span>Dark: sharp density change. Watch the fan of compression lines converge into one.</span></div></div>
+</div>
+<div class="reads" id="sreads" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px"></div>
+<div id="sverdict" class="verdict" style="margin-top:12px"></div>
+<div class="tasks" style="margin-top:16px">
+<div><p class="step">Try 1</p><p style="margin:4px 0 0">Piston 200 m/s over 2 ms. Start it. Where does a sharp step first appear at the head of the wave, and where is the whole front sharp? Why is the shock born weak and then grows?</p></div>
+<div><p class="step">Try 2</p><p style="margin:4px 0 0">Halve the ramp time, then double it. How does the place where the shock forms move? Why?</p></div>
+<div><p class="step">Try 3</p><p style="margin:4px 0 0">Set −200 m/s (pull the piston back). Does a shock ever form? Use what you see to explain why expansion shocks do not exist.</p></div>
+</div>
+</div></div></section>
+<style>
+.fig.sn{min-height:110px}.fig.sp{min-height:240px}.fig.sm{min-height:240px}
+.simgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.simgrid{grid-template-columns:minmax(0,1fr)}#sreads{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.bar button.go{background:var(--blue);color:var(--panel);border-color:var(--blue);min-width:150px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font-size:14px;min-height:38px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.clock{font:700 18px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;margin-left:auto}
+.sub{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 6px;letter-spacing:.02em}
+.read.sim b{color:var(--teal)}
+</style>
+
+
 <section class="band" style="padding-top:0"><div class="wrap tasks">
 <div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A normal shock stands in a Mach 3 flow. What fraction of the stagnation pressure survives it: about 95%, 70% or 33%?</p></div>
 <div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Set M₁ = 3 and check your guess. Did T₀ change?</li><li>Slide M₁ from 1 to 5. Can M₂ ever be supersonic? What value does it approach?</li><li>Click "Fighter inlet, Mach 1.6". How much p₀ does a simple pitot intake lose?</li><li>Click "Expansion shock?". Read Δs. Which law forbids it?</li><li>Switch to helium at M₁ = 2. What changes, and what does not?</li></ol></div>
@@ -131,5 +170,251 @@ if(weak){v.className='verdict mid';v.textContent='M₁ = 1: no jump at all. The 
 else if(!ok){v.className='verdict bad';v.textContent='Impossible. The equations give M₂ = '+f(d.M2,2)+' and p₂/p₁ = '+f(d.p21,3)+', but Δs = '+f(ds,1)+' J/(kg·K) < 0 in an adiabatic process. The second law forbids an expansion shock.';}
 else{const lost=(1-d.p0r)*100;v.className=lost>30?'verdict bad':lost>5?'verdict mid':'verdict ok';v.textContent='Allowed: Δs = '+f(ds,1)+' J/(kg·K) > 0. The shock keeps T₀ = '+f(T0,1)+' K but costs '+f(lost,1)+'% of p₀.';}}
 bind(['M','T','p'],run);const ro=new ResizeObserver(run);ro.observe($('ts'));
+
+
 }
-</script></body></html>
+</script><script>/* GD-SIM1D: quasi-one-dimensional unsteady Euler solver for the Gas Dynamics widgets.
+   Finite volume, MUSCL (minmod) reconstruction of primitives, HLLC flux, SSP-RK2 in time.
+   Variable area A(x), wall friction (Fanning f), heat addition, and two perfect gases
+   (driver/test) tracked by a mass fraction Y and by phi = 1/(gamma-1) advected without
+   pressure oscillations (Abgrall / Johnsen-Colonius quasi-conservative form).
+   Units SI. Boundary conditions: 'wall', 'open' (zero-gradient), reservoir {p0,T0},
+   back pressure {pb}. */
+const GDSim1D = (function () {
+  function make(o) {
+    const N = o.N, x0 = o.x0, x1 = o.x1, dx = (x1 - x0) / N;
+    const xc = new Float64Array(N), Ac = new Float64Array(N), Af = new Float64Array(N + 1);
+    const area = o.area || (() => 1);
+    for (let i = 0; i < N; i++) xc[i] = x0 + (i + 0.5) * dx;
+    for (let i = 0; i <= N; i++) Af[i] = area(x0 + i * dx);
+    for (let i = 0; i < N; i++) Ac[i] = 0.5 * (Af[i] + Af[i + 1]);
+    const S = { N, dx, xc, Ac, Af, t: 0, cfl: o.cfl || 0.8,
+      R1: o.R1 || 287, R2: o.R2 || 287, g1: o.g1 || 1.4, g2: o.g2 || 1.4,
+      fric: o.fric || 0, diam: o.diam || null, heat: o.heat || null,
+      bcL: o.bcL || 'wall', bcR: o.bcR || 'wall' };
+    // conserved per unit volume: r, m=r u, E; plus rY (conservative) and phi (non-conservative)
+    S.r = new Float64Array(N); S.m = new Float64Array(N); S.E = new Float64Array(N);
+    S.rY = new Float64Array(N); S.phi = new Float64Array(N);
+    const G = N + 4; // with 2 ghost cells each side
+    const W = { r: new Float64Array(G), u: new Float64Array(G), p: new Float64Array(G), Y: new Float64Array(G), ph: new Float64Array(G) };
+    const F = { r: new Float64Array(N + 1), m: new Float64Array(N + 1), E: new Float64Array(N + 1), rY: new Float64Array(N + 1), us: new Float64Array(N + 1), phF: new Float64Array(N + 1) };
+    const k1 = ['r', 'm', 'E', 'rY', 'phi'].map(() => new Float64Array(N));
+    const old = ['r', 'm', 'E', 'rY', 'phi'].map(() => new Float64Array(N));
+
+    S.set = function (fn) { // fn(x) -> {p, T, u, Y}  (Y = 1 for gas 2)
+      for (let i = 0; i < N; i++) {
+        const s = fn(xc[i]), Y = s.Y || 0;
+        const R = S.R1 * (1 - Y) + S.R2 * Y, ph = (1 - Y) / (S.g1 - 1) + Y / (S.g2 - 1);
+        const r = s.p / (R * s.T), u = s.u || 0;
+        S.r[i] = r; S.m[i] = r * u; S.E[i] = s.p * ph + 0.5 * r * u * u; S.rY[i] = r * Y; S.phi[i] = ph;
+      }
+      S.t = 0;
+    };
+    S.prim = function (i) {
+      const r = S.r[i], u = S.m[i] / r, ph = S.phi[i], p = (S.E[i] - 0.5 * r * u * u) / ph, Y = Math.min(1, Math.max(0, S.rY[i] / r));
+      const R = S.R1 * (1 - Y) + S.R2 * Y, g = 1 + 1 / ph;
+      return { r, u, p, Y, T: p / (r * R), a: Math.sqrt(g * p / r), g, R };
+    };
+    function fillPrim() {
+      for (let i = 0; i < N; i++) {
+        const r = S.r[i], u = S.m[i] / r, ph = S.phi[i];
+        W.r[i + 2] = r; W.u[i + 2] = u; W.p[i + 2] = Math.max((S.E[i] - 0.5 * r * u * u) / ph, 1e-6); W.Y[i + 2] = S.rY[i] / r; W.ph[i + 2] = ph;
+      }
+      ghost(0, 1, 2, S.bcL, -1); ghost(G - 1, G - 2, G - 3, S.bcR, 1);
+    }
+    function ghost(g0, g1i, inner, bc, side) {
+      const j = inner, jj = side < 0 ? inner + 1 : inner - 1;
+      const cp = (dst, src, flip) => { W.r[dst] = W.r[src]; W.u[dst] = flip ? -W.u[src] : W.u[src]; W.p[dst] = W.p[src]; W.Y[dst] = W.Y[src]; W.ph[dst] = W.ph[src]; };
+      if (bc === 'wall') { cp(g1i, j, true); cp(g0, jj, true); return; }
+      if (bc === 'open') { cp(g1i, j); cp(g0, j); return; }
+      if (bc.piston) { // wall moving at speed up(t) (small-displacement approximation: wall stays at the boundary)
+        const up = bc.piston(S.t) * (-side) ; cp(g1i, j, true); cp(g0, jj, true);
+        W.u[g1i] = 2 * bc.piston(S.t) - W.u[j]; W.u[g0] = 2 * bc.piston(S.t) - W.u[jj]; return; }
+      if (bc.p0 !== undefined) { // subsonic reservoir inflow (supersonic inflow if bc.M given)
+        const g = S.g1, R = S.R1; let u = W.u[j] * (-side);
+        let Tst = bc.T0 - (g - 1) / (2 * g * R) * u * u; if (Tst < 0.05 * bc.T0) { Tst = 0.05 * bc.T0; u = Math.sqrt(2 * g * R / (g - 1) * (bc.T0 - Tst)); }
+        u = Math.max(u, 0);
+        const M2 = u * u / (g * R * Tst); const pst = bc.p0 * Math.pow(1 + (g - 1) / 2 * M2, -g / (g - 1));
+        for (const d of [g0, g1i]) { W.r[d] = pst / (R * Tst); W.u[d] = u * (-side); W.p[d] = pst; W.Y[d] = 0; W.ph[d] = 1 / (g - 1); }
+        return;
+      }
+      if (bc.pb !== undefined) { // outflow: set pressure if subsonic, extrapolate if supersonic
+        cp(g1i, j); cp(g0, j);
+        const a = Math.sqrt((1 + 1 / W.ph[j]) * W.p[j] / W.r[j]);
+        if (Math.abs(W.u[j]) < a) { W.p[g1i] = bc.pb; W.p[g0] = bc.pb; }
+        return;
+      }
+    }
+    const mm = (a, b) => (a * b <= 0 ? 0 : (Math.abs(a) < Math.abs(b) ? a : b));
+    function hllc(rL, uL, pL, YL, phL, rR, uR, pR, YR, phR, k) {
+      const gL = 1 + 1 / phL, gR = 1 + 1 / phR;
+      const aL = Math.sqrt(gL * pL / rL), aR = Math.sqrt(gR * pR / rR);
+      const EL = pL * phL + 0.5 * rL * uL * uL, ER = pR * phR + 0.5 * rR * uR * uR;
+      const SL = Math.min(uL - aL, uR - aR), SR = Math.max(uL + aL, uR + aR);
+      const Ss = (pR - pL + rL * uL * (SL - uL) - rR * uR * (SR - uR)) / (rL * (SL - uL) - rR * (SR - uR));
+      let fr, fm, fE, fY, ph;
+      if (SL >= 0) { fr = rL * uL; fm = rL * uL * uL + pL; fE = uL * (EL + pL); fY = fr * YL; ph = phL; }
+      else if (SR <= 0) { fr = rR * uR; fm = rR * uR * uR + pR; fE = uR * (ER + pR); fY = fr * YR; ph = phR; }
+      else if (Ss >= 0) {
+        const c = rL * (SL - uL) / (SL - Ss);
+        const Es = c * (EL / rL + (Ss - uL) * (Ss + pL / (rL * (SL - uL))));
+        fr = rL * uL + SL * (c - rL); fm = rL * uL * uL + pL + SL * (c * Ss - rL * uL); fE = uL * (EL + pL) + SL * (Es - EL); fY = fr * YL; ph = phL;
+      } else {
+        const c = rR * (SR - uR) / (SR - Ss);
+        const Es = c * (ER / rR + (Ss - uR) * (Ss + pR / (rR * (SR - uR))));
+        fr = rR * uR + SR * (c - rR); fm = rR * uR * uR + pR + SR * (c * Ss - rR * uR); fE = uR * (ER + pR) + SR * (Es - ER); fY = fr * YR; ph = phR;
+      }
+      F.r[k] = fr; F.m[k] = fm; F.E[k] = fE; F.rY[k] = fY; F.us[k] = Math.max(Math.min(Ss, SR), SL); F.phF[k] = ph;
+    }
+    function rhs(out) {
+      fillPrim();
+      for (let k = 0; k <= N; k++) {
+        const L = k + 1, R = k + 2; // interface between W[L] and W[R]
+        const lim = (a, i) => 0.5 * mm(a[i] - a[i - 1], a[i + 1] - a[i]);
+        const rL = W.r[L] + lim(W.r, L), uL = W.u[L] + lim(W.u, L), pL = W.p[L] + lim(W.p, L), YL = W.Y[L] + lim(W.Y, L), phL = W.ph[L] + lim(W.ph, L);
+        const rR = W.r[R] - lim(W.r, R), uR = W.u[R] - lim(W.u, R), pR = W.p[R] - lim(W.p, R), YR = W.Y[R] - lim(W.Y, R), phR = W.ph[R] - lim(W.ph, R);
+        hllc(Math.max(rL, 1e-9), uL, Math.max(pL, 1e-6), YL, phL, Math.max(rR, 1e-9), uR, Math.max(pR, 1e-6), YR, phR, k);
+      }
+      for (let i = 0; i < N; i++) {
+        const V = Ac[i] * dx, a0 = Af[i], a1 = Af[i + 1], p = W.p[i + 2], r = W.r[i + 2], u = W.u[i + 2];
+        out[0][i] = -(F.r[i + 1] * a1 - F.r[i] * a0) / V;
+        out[1][i] = -(F.m[i + 1] * a1 - F.m[i] * a0) / V + p * (a1 - a0) / V;
+        out[2][i] = -(F.E[i + 1] * a1 - F.E[i] * a0) / V;
+        out[3][i] = -(F.rY[i + 1] * a1 - F.rY[i] * a0) / V;
+        out[4][i] = -((F.us[i + 1] * F.phF[i + 1]) * a1 - (F.us[i] * F.phF[i]) * a0) / V + S.phi[i] * (F.us[i + 1] * a1 - F.us[i] * a0) / V;
+        if (S.fric) { const fr = typeof S.fric === 'function' ? S.fric(xc[i]) : S.fric; if (fr) { const D = S.diam ? S.diam(xc[i]) : Math.sqrt(4 * Ac[i] / Math.PI); out[1][i] -= 2 * fr * r * u * Math.abs(u) / D; } }
+        if (S.heat) out[2][i] += r * Math.abs(u) * S.heat(xc[i]);
+      }
+    }
+    S.dtMax = function () {
+      let s = 1e-12;
+      for (let i = 0; i < N; i++) { const q = S.prim(i); s = Math.max(s, Math.abs(q.u) + q.a); }
+      return S.cfl * dx / s;
+    };
+    const U = () => [S.r, S.m, S.E, S.rY, S.phi];
+    S.step = function (dtCap) {
+      const dt = Math.min(S.dtMax(), dtCap || Infinity), u = U();
+      for (let q = 0; q < 5; q++) old[q].set(u[q]);
+      rhs(k1); for (let q = 0; q < 5; q++) for (let i = 0; i < N; i++) u[q][i] += dt * k1[q][i];
+      rhs(k1); for (let q = 0; q < 5; q++) for (let i = 0; i < N; i++) u[q][i] = 0.5 * (old[q][i] + u[q][i] + dt * k1[q][i]);
+      for (let i = 0; i < N; i++) { if (!(S.r[i] > 1e-9)) S.r[i] = 1e-9; }
+      S.t += dt; return dt;
+    };
+    S.advance = function (T) { let n = 0; while (S.t < T - 1e-15 && n < 100000) { S.step(T - S.t); n++; } return n; };
+    S.massFlow = function (i) { return S.m[i] * Ac[i]; };
+    return S;
+  }
+  return { make };
+})();
+if (typeof module !== 'undefined') module.exports = GDSim1D;
+</script>
+<script>/* GD-UI: small canvas helpers shared by the Gas Dynamics simulation widgets. */
+const GDUI = (function () {
+  const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+  const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color || '#888'; };
+  const f = (x, d = 1) => Number.isFinite(x) ? (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+  function canvas(el) { // returns {c, W, H} sized to the element, HiDPI aware
+    let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+    const W = el.clientWidth, H = el.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c, x, W, H, d };
+  }
+  function ticks(a, b, n) {
+    const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const m = [1, 2, 2.5, 5, 10].map(x => x * st).find(x => (b - a) / x <= n) || st * 10;
+    const t = []; for (let v = Math.ceil(a / m - 1e-9) * m; v <= b + 1e-9; v += m) t.push(+v.toFixed(10)); return t;
+  }
+  function frame(g, P, xd, yd, xl, yl) { // draws axes; returns scalers
+    const { x, W, H } = g; const xs = v => P.l + (v - xd[0]) / (xd[1] - xd[0]) * (W - P.l - P.r), ys = v => H - P.b - (v - yd[0]) / (yd[1] - yd[0]) * (H - P.t - P.b);
+    x.clearRect(0, 0, W, H); x.font = '13px Inter,system-ui,sans-serif'; x.lineWidth = 1;
+    const ink = css('--mute'), ln = css('--line'); x.strokeStyle = ln; x.fillStyle = ink;
+    const nar = W < 520;
+    x.textAlign = 'center'; for (const t of ticks(xd[0], xd[1], nar ? 4 : 7)) { x.beginPath(); x.moveTo(xs(t), P.t); x.lineTo(xs(t), H - P.b); x.stroke(); x.fillText(String(t), xs(t), H - P.b + 17); }
+    x.textAlign = 'right'; for (const t of ticks(yd[0], yd[1], nar ? 4 : 6)) { x.beginPath(); x.moveTo(P.l, ys(t)); x.lineTo(W - P.r, ys(t)); x.stroke(); x.fillText(String(t), P.l - 7, ys(t) + 4); }
+    x.textAlign = 'center'; x.font = '14px Inter,system-ui,sans-serif'; x.fillText(xl, (P.l + W - P.r) / 2, H - 5);
+    x.save(); x.translate(14, (P.t + H - P.b) / 2); x.rotate(-Math.PI / 2); x.fillText(yl, 0, 0); x.restore();
+    return { xs, ys };
+  }
+  function line(g, pts, col, w, dash) { const x = g.x; x.save(); x.strokeStyle = col; x.lineWidth = w || 2; x.setLineDash(dash || []); x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); x.restore(); }
+  function label(g, s, X, Y, col, align, bold) { const x = g.x; x.save(); x.fillStyle = col; x.font = (bold ? '700 ' : '') + '13px Inter,system-ui,sans-serif'; x.textAlign = align || 'left'; x.fillText(s, X, Y); x.restore(); }
+  // perceptual-ish sequential map (dark blue -> teal -> yellow) for temperature, and grey schlieren
+  function heat(t) { t = Math.max(0, Math.min(1, t)); const s = [[19, 35, 58], [31, 95, 168], [46, 139, 122], [231, 186, 82], [184, 98, 26]]; const k = t * (s.length - 1), i = Math.min(s.length - 2, Math.floor(k)), u = k - i; return s[i].map((a, j) => Math.round(a + (s[i + 1][j] - a) * u)); }
+  return { css, f, canvas, ticks, frame, line, label, heat };
+})();
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),{css,f}=GDUI,g=1.4,R=287,T1=300,p1=1e5,a1=Math.sqrt(g*R*T1);
+const LEN=4,TEND=0.0105;let sim,run=false,last=0,speed=1,snaps=[],nextSnap=0.001,parts=[],xt=null,xtRow=0,formed=null,up=200,tr=0.002,xp=0;
+const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b);});
+seg('sspd',b=>speed=+b.dataset.s);
+function reset(){
+  up=+$('sup').value;tr=+$('str').value/1000;$('supo').textContent=f(up,0)+' m/s';$('stro').textContent=f(tr*1000,1)+' ms';
+  run=false;$('sgo').textContent='Start the piston ▶';
+  sim=GDSim1D.make({N:500,x0:0,x1:LEN,bcL:{piston:t=>up*Math.min(1,t/tr)},bcR:'open',cfl:0.7});sim.set(()=>({p:p1,T:T1}));
+  snaps=[];nextSnap=0.001;formed=null;xp=0;xt=new Uint8ClampedArray(sim.N*200*4);xtRow=0;
+  parts=[];for(let k=0;k<90;k++)parts.push({x:LEN*(k+0.5)/90,y:0.15+0.7*((k*0.618)%1)});draw();
+}
+const cell=x=>Math.max(0,Math.min(sim.N-1,Math.floor(x/sim.dx)));
+function theory(){
+  if(up<=0)return {Ms:null};const k=up/a1*(g+1)/2,Ms=(k+Math.sqrt(k*k+4))/2,p21=1+2*g/(g+1)*(Ms*Ms-1);
+  const xf=2*a1*a1*tr/((g+1)*up);return {Ms,p21,xf};}
+function front(){ // 10%-90% width of the leading wave, in metres (works for compression and expansion)
+  let pe=p1;for(let i=0;i<sim.N;i++){const p=sim.prim(i).p;if(Math.abs(p-p1)>Math.abs(pe-p1))pe=p;}if(Math.abs(pe-p1)<0.02*p1)return null;
+  const lo=p1+0.1*(pe-p1),hi=p1+0.9*(pe-p1),beyond=(p,v)=>(pe>p1?p>v:p<v);let xl=null,xh=null;
+  for(let i=sim.N-1;i>=0;i--){const p=sim.prim(i).p;if(xl===null&&beyond(p,lo))xl=sim.xc[i];if(beyond(p,hi)){xh=sim.xc[i];break;}}
+  return xl!==null&&xh!==null?{w:xl-xh,x:xl}:null;}
+function draw(){
+  const th=theory();
+  {const G=GDUI.canvas($('sn')),x=G.x,W=G.W,H=G.H,l=40,r=10,t=18,b=14,xs=v=>l+(W-l-r)*v/LEN;
+   x.clearRect(0,0,W,H);
+   for(let i=0;i<sim.N;i++){const p=sim.prim(i).p/p1,c=GDUI.heat(Math.max(0,Math.min(1,(p-0.4)/2.4)));x.fillStyle=`rgb(${c})`;x.fillRect(xs(sim.xc[i]-sim.dx/2),t,xs(sim.dx)-xs(0)+1,H-t-b);}
+   x.strokeStyle=css('--ink');x.lineWidth=2;x.strokeRect(l,t,W-l-r,H-t-b);
+   x.fillStyle=css('--mute');const px=Math.max(l,Math.min(W-r-12,xs(xp)-12));x.fillRect(l,t,Math.max(0,px-l),H-t-b);x.fillStyle=css('--ink');x.fillRect(px,t,12,H-t-b);GDUI.label(G,'piston',4,12,css('--mute'));
+   for(const p of parts){x.fillStyle='#F2F1EC';x.strokeStyle='#13233A';x.lineWidth=1;x.beginPath();x.arc(xs(p.x),t+(H-t-b)*p.y,2.8,0,7);x.fill();x.stroke();}
+   GDUI.label(G,'colour: pressure',W-r,12,css('--mute'),'right');
+  }
+  {const G=GDUI.canvas($('sp')),P={l:46,r:12,t:10,b:36};const hi=up>0?Math.max(2.4,(th.p21||1)*1.15):1.15,lo=up>0?0.8:0.3;
+   const {xs,ys}=GDUI.frame(G,P,[0,LEN],[lo,+hi.toFixed(1)],'Distance from the piston (m)','p / p₁');
+   snaps.forEach(s=>GDUI.line(G,s.map((v,i)=>[xs(sim.xc[i]),ys(v)]),css('--mute'),1.3));
+   const now=[];for(let i=0;i<sim.N;i++)now.push([xs(sim.xc[i]),ys(sim.prim(i).p/p1)]);GDUI.line(G,now,css('--ink'),2.6);
+   if(th.xf&&th.xf<LEN){G.x.save();G.x.strokeStyle=css('--orange');G.x.setLineDash([6,4]);G.x.beginPath();G.x.moveTo(xs(th.xf),P.t);G.x.lineTo(xs(th.xf),G.H-P.b);G.x.stroke();G.x.restore();GDUI.label(G,'theory: a weak shock is born here',xs(th.xf)+4,P.t+14,css('--orange'),'left',true);}
+  }
+  {const G=GDUI.canvas($('sx')),P={l:46,r:12,t:10,b:36},{xs,ys}=GDUI.frame(G,P,[0,LEN],[0,TEND*1000],'Distance from the piston (m)','Time (ms)');
+   const oc=document.createElement('canvas');oc.width=sim.N;oc.height=200;oc.getContext('2d').putImageData(new ImageData(xt,sim.N,200),0,0);
+   G.x.imageSmoothingEnabled=false;G.x.drawImage(oc,xs(0),ys(TEND*1000),xs(LEN)-xs(0),ys(0)-ys(TEND*1000));
+   if(formed){G.x.fillStyle=css('--warn');G.x.beginPath();G.x.arc(xs(formed.x),ys(formed.t*1000),6,0,7);G.x.fill();}
+  }
+  $('sclk').textContent=f(sim.t*1000,2)+' ms';
+  const Rd=(c,v,l)=>`<div class="read ${c}"><b>${v}</b><span>${l}</span></div>`,fr=front();
+  let h='';
+  if(up>0)h+=Rd('',f(th.Ms,3),'Theory: final shock Mach number')+Rd('',f(th.p21,3),'Theory: p₂/p₁ behind it')+Rd('',f(th.xf,2)+' m','Theory: first characteristics cross (a weak shock is born)')+Rd('sim',formed?f(formed.x,2)+' m':'not yet','Simulation: whole front sharp (10–90% rise in < 4.5 cells)');
+  else h+=Rd('',f(-up,0)+' m/s','Piston pull-back speed')+Rd('sim',fr?f(fr.w,2)+' m':'—','Simulation: wave width now')+Rd('','never','Theory: shock forms')+Rd('',f(Math.pow(1+(g-1)/2*up/a1,2*g/(g-1)),3),'Theory: p/p₁ at the piston');
+  $('sreads').innerHTML=h;
+  const v=$('sverdict');
+  if(!sim.t){v.className='verdict mid';v.textContent='Press Start. The piston speeds up over '+f(tr*1000,1)+' ms and then moves steadily.';}
+  else if(up>0&&formed){v.className='verdict ok';v.textContent='The compression has steepened into a shock (its front is now only a few grid cells wide). From here it travels as a normal shock at Mach '+f(th.Ms,2)+'.';}
+  else if(up>0){v.className='verdict mid';v.textContent='Still a smooth compression, '+(fr?f(fr.w,2)+' m wide':'')+'. Watch the later, hotter part of the wave catch up with the front.';}
+  else{v.className='verdict mid';v.textContent='An expansion: the wave gets wider as it travels ('+(fr?f(fr.w,2)+' m now':'')+'). Later parts are colder and slower, so they fall behind: no shock can form.';}
+}
+function tick(now){
+  if(!run){last=0;return;}const dtw=last?Math.min(0.05,(now-last)/1000):0.016;last=now;
+  const target=Math.min(TEND,sim.t+dtw*speed*0.0015);let n=0;
+  while(sim.t<target-1e-12&&n<300){const dt=sim.step(target-sim.t);n++;xp+=up*Math.min(1,sim.t/tr)*dt;
+    for(const p of parts){const i=cell(p.x);p.x+=sim.m[i]/sim.r[i]*dt;}parts=parts.filter(p=>p.x>0);
+    if(sim.t>=nextSnap){const s=[];for(let i=0;i<sim.N;i++)s.push(sim.prim(i).p/p1);snaps.push(s);nextSnap+=0.001;}}
+  const row=Math.min(199,Math.floor(sim.t/TEND*200));
+  for(let rr=xtRow;rr<=row;rr++)for(let i=0;i<sim.N;i++){const i1=Math.min(sim.N-1,i+1),i0=Math.max(0,i-1),gr=Math.abs(sim.r[i1]-sim.r[i0])/sim.r[i],s=Math.exp(-gr*sim.N/30),k=((199-rr)*sim.N+i)*4;xt[k]=240*s;xt[k+1]=236*s;xt[k+2]=228*s;xt[k+3]=255;}
+  xtRow=row+1;
+  if(up>0&&!formed&&sim.t>tr*0.5){const fr=front();if(fr&&fr.w<4.5*sim.dx)formed={x:fr.x,t:sim.t};}
+  draw();
+  if(sim.t>=TEND-1e-12){run=false;$('sgo').textContent='Run again ↺';return;}
+  requestAnimationFrame(tick);
+}
+$('sgo').addEventListener('click',()=>{if(sim.t>=TEND-1e-12)reset();if(run){run=false;$('sgo').textContent='Resume ▶';return;}run=true;$('sgo').textContent='Pause ❚❚';requestAnimationFrame(tick);});
+$('srs').addEventListener('click',reset);['sup','str'].forEach(i=>$(i).addEventListener('input',reset));
+new ResizeObserver(()=>draw()).observe($('sp'));
+reset();
+}
+</script>
+
+</body></html>
