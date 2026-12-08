@@ -49,90 +49,353 @@ svg text{font-family:Inter,sans-serif}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .fig.xt{min-height:330px}.fig.pr{min-height:210px}
 .gas{display:flex;gap:8px;flex-wrap:wrap}.gas button{font-size:14px;min-height:40px}.gas button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+
+.fig.tube{min-height:120px}.fig.xt{min-height:300px}.fig.pr{min-height:230px}.fig.gg{min-height:190px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.bar button.go{background:var(--blue);color:var(--panel);border-color:var(--blue);min-width:96px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font-size:14px;min-height:38px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.clock{font:700 18px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;margin-left:auto}
+.sub{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 6px;letter-spacing:.02em}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}.chk input{width:20px;height:20px}
+.read.sim b{color:var(--teal)}
 </style></head><body>
-<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Widget 10 · Week 5, S13</p><h1>Shock tube lab: burst a diaphragm, chase the shock</h1><p class="lead">A shock tube holds high-pressure driver gas behind a thin diaphragm. Burst it and a shock runs into the low-pressure gas, while an expansion fan runs back into the driver. Set the pressure ratio and the gases, then read the shock speed, the gas behind it and the timing two pressure gauges would record.</p></div></header>
+<header class="band top"><div class="wrap"><p class="tag">Gas Dynamics · Simulation · Week 5, S13</p><h1>Shock tube lab: burst the diaphragm and watch the waves</h1><p class="lead">This is a live simulation, not a drawing. Your phone solves the unsteady gas equations on a few hundred cells of tube. Burst the diaphragm, then follow the gas particles: the shock runs into the test gas, the contact surface follows it, and the expansion fan runs back into the driver. Then let the waves hit the end walls and reflect.</p></div></header>
 <main class="band"><div class="wrap main">
-<div class="card"><h2>Wave diagram (x–t) and pressure along the tube</h2>
+<div class="card"><h2>The tube</h2>
+<p class="note" style="margin:6px 0 0">Colour shows temperature. Dots are gas particles: blue is driver gas, orange is test gas.</p>
+<div class="fig tube" id="tube"></div>
+<div class="bar"><button type="button" class="go" id="go">Burst ▶</button><button type="button" id="rs">Reset</button>
+<div class="seg" id="spd" aria-label="Playback speed"><button type="button" data-s="0.25" aria-pressed="false">Slow</button><button type="button" data-s="1" aria-pressed="true">Normal</button><button type="button" data-s="3" aria-pressed="false">Fast</button></div>
+<span class="clock" id="clk">0.00 ms</span></div>
+<p class="sub">ALONG THE TUBE NOW</p>
+<div class="seg" id="var"><button type="button" data-v="p" aria-pressed="true">Pressure</button><button type="button" data-v="T" aria-pressed="false">Temperature</button><button type="button" data-v="u" aria-pressed="false">Gas speed</button><button type="button" data-v="r" aria-pressed="false">Density</button></div>
+<div class="fig pr" id="pr"></div>
+<div class="legend"><span><i style="background:var(--ink)"></i>Simulation</span><span><i style="background:var(--orange)"></i>Exact ideal solution (until the first wave reaches an end wall)</span></div>
+<p class="sub">WAVE DIAGRAM (x–t), BUILT AS THE SIMULATION RUNS</p>
 <div class="fig xt" id="xt"></div>
-<div class="legend"><span><i style="background:var(--orange)"></i>Shock</span><span><i style="background:var(--teal)"></i>Contact surface (driver gas meets test gas)</span><span><i style="background:var(--blue)"></i>Expansion fan</span><span><i style="background:var(--mute)"></i>Snapshot time</span></div>
-<div class="knob" style="margin-top:10px"><label for="t">Snapshot time <output data-u=" ms" data-d="2"></output></label><input id="t" type="range" min="0.05" max="1" step="0.01" value="0.6"></div>
-<div class="fig pr" id="pr"></div></div>
+<div class="legend"><span>Dark streaks: sharp density changes (a numerical schlieren)</span><label class="chk"><input type="checkbox" id="ov" checked> Overlay exact shock, contact and fan</label></div>
+<p class="sub">PRESSURE GAUGES 0.5 m APART (x = 1.5 m and 2.0 m)</p>
+<div class="fig gg" id="gg"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Gauge 1, x = 1.5 m</span><span><i style="background:var(--teal)"></i>Gauge 2, x = 2.0 m</span><span>Dotted lines: arrival times the simulation detected</span></div>
+</div>
 <div class="ctrl">
 <div class="card ctrl"><h2>Set up the tube</h2><div class="presets" id="pre"></div>
-<div class="knob"><label for="r">Diaphragm pressure ratio p₄/p₁ <output data-u="" data-d="1"></output></label><input id="r" type="range" min="1.2" max="200" step="0.1" value="10"></div>
+<div class="knob"><label for="r">Diaphragm pressure ratio p₄/p₁ <output data-u="" data-d="1"></output></label><input id="r" type="range" min="1.5" max="200" step="0.5" value="10"></div>
 <div class="knob"><label for="T1">Test gas temperature T₁ <output data-u=" K" data-d="0"></output></label><input id="T1" type="range" min="200" max="400" step="1" value="300"></div>
 <div class="knob"><label for="T4">Driver gas temperature T₄ <output data-u=" K" data-d="0"></output></label><input id="T4" type="range" min="200" max="800" step="1" value="300"></div>
 <div class="knob"><label for="p1">Test gas pressure p₁ <output data-u=" kPa" data-d="1"></output></label><input id="p1" type="range" min="1" max="101.3" step="0.1" value="20"></div>
-<div><p class="note" style="margin:0 0 6px">Driver gas (test gas is air)</p><div class="gas" id="gas"><button type="button" data-g="1.4" data-r="287" aria-pressed="true">Air</button><button type="button" data-g="1.667" data-r="2077" aria-pressed="false">Helium</button></div></div>
+<div><p class="note" style="margin:0 0 6px">Driver gas (test gas is air)</p><div class="gas" id="gas"><button type="button" data-g="1.4" data-r="287" aria-pressed="true">Air</button><button type="button" data-g="1.6667" data-r="2077" aria-pressed="false">Helium</button></div></div>
+<div><p class="note" style="margin:0 0 6px">Grid: cells along the 4 m tube</p><div class="seg" id="res"><button type="button" data-n="100" aria-pressed="false">100</button><button type="button" data-n="400" aria-pressed="true">400</button><button type="button" data-n="1000" aria-pressed="false">1000</button></div></div>
 </div>
-<div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
+<div class="card"><h2>Theory says</h2><div class="reads" id="reads"></div>
+<h2 style="margin-top:16px">The simulation measured</h2><div class="reads" id="meas"></div>
+<div id="verdict" class="verdict" style="margin-top:12px"></div></div>
 </div></div></main>
 <section class="band" style="padding-top:0"><div class="wrap tasks">
-<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>Air drives air with p₄/p₁ = 10. Will the shock reach about Mach 10, Mach 3 or Mach 1.6?</p></div>
-<div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Lab tube: air drives air”. Read M<sub>s</sub> and the speed of the gas behind the shock.</li><li>Switch the driver to helium at the same p₄/p₁. Why is the shock stronger?</li><li>Raise p₄/p₁ to 200 with an air driver. Does M<sub>s</sub> keep growing?</li><li>Read the gauge timing Δt for gauges 0.5 m apart. Could a lab measure it?</li></ol></div>
-<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why is the gas behind a moving shock dragged along after it? Why does a light, hot driver gas make a faster shock than a heavy, cold one at the same pressure ratio?</p></div>
+<div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>Air drives air with p₄/p₁ = 10. Will the shock reach about Mach 10, Mach 3 or Mach 1.6? And after the shock passes, will the test gas stand still or move?</p></div>
+<div class="card"><p class="step">Explore</p><h3>Run it</h3><ol><li>Click “Lab tube: air drives air”, then Burst. Watch the orange dots: what happens to them when the shock passes?</li><li>Read the two gauge arrival times. Compute W<sub>s</sub> = 0.5 m / Δt and compare with theory.</li><li>Let it run until the shock hits the right-hand wall. What is the gas speed behind the reflected shock, and how hot is it?</li><li>Switch the driver to helium at the same p₄/p₁. Compare M<sub>s</sub>.</li><li>Set the grid to 100 cells. How does the shock look now, and does W<sub>s</sub> change?</li></ol></div>
+<div class="card"><p class="step">Explain</p><h3>One sentence each</h3><p>Why is the gas behind a moving shock dragged along after it? Why does the reflected shock make the test gas hotter still? Why does a coarse grid smear the shock but still give the right speed?</p></div>
 </div></section>
-<footer class="band"><div class="wrap">Ideal shock tube: constant area, instant diaphragm burst, calorically perfect gases, no boundary layers. Driver 1.0 m long, test section 3.0 m; waves reflected from the tube ends are not drawn. Shock-tube equation: p₄/p₁ = (p₂/p₁)[1 − (γ₄ − 1)(a₁/a₄)(p₂/p₁ − 1)/√(2γ₁(2γ₁ + (γ₁ + 1)(p₂/p₁ − 1)))]^(−2γ₄/(γ₄ − 1)) (Anderson, Modern Compressible Flow, Ch 7). Helium γ = 5/3, R = 2077 J/(kg·K).</div></footer>
+<footer class="band"><div class="wrap">Simulation: one-dimensional unsteady Euler equations, finite volume with HLLC fluxes, MUSCL reconstruction and two-stage Runge–Kutta time stepping; two perfect gases tracked across the contact surface. No viscosity, heat conduction or boundary layers, so real tubes give somewhat slower shocks and shorter test times. Tube: driver 1.0 m, test section 3.0 m, closed ends. Exact solution: shock-tube equation p₄/p₁ = (p₂/p₁)[1 − (γ₄ − 1)(a₁/a₄)(p₂/p₁ − 1)/√(2γ₁(2γ₁ + (γ₁ + 1)(p₂/p₁ − 1)))]^(−2γ₄/(γ₄ − 1)), with the reflected-shock relation from Anderson, Modern Compressible Flow, Ch 7. Helium γ = 5/3, R = 2077 J/(kg·K).</div></footer>
+<script>/* GD-SIM1D: quasi-one-dimensional unsteady Euler solver for the Gas Dynamics widgets.
+   Finite volume, MUSCL (minmod) reconstruction of primitives, HLLC flux, SSP-RK2 in time.
+   Variable area A(x), wall friction (Fanning f), heat addition, and two perfect gases
+   (driver/test) tracked by a mass fraction Y and by phi = 1/(gamma-1) advected without
+   pressure oscillations (Abgrall / Johnsen-Colonius quasi-conservative form).
+   Units SI. Boundary conditions: 'wall', 'open' (zero-gradient), reservoir {p0,T0},
+   back pressure {pb}. */
+const GDSim1D = (function () {
+  function make(o) {
+    const N = o.N, x0 = o.x0, x1 = o.x1, dx = (x1 - x0) / N;
+    const xc = new Float64Array(N), Ac = new Float64Array(N), Af = new Float64Array(N + 1);
+    const area = o.area || (() => 1);
+    for (let i = 0; i < N; i++) xc[i] = x0 + (i + 0.5) * dx;
+    for (let i = 0; i <= N; i++) Af[i] = area(x0 + i * dx);
+    for (let i = 0; i < N; i++) Ac[i] = 0.5 * (Af[i] + Af[i + 1]);
+    const S = { N, dx, xc, Ac, Af, t: 0, cfl: o.cfl || 0.8,
+      R1: o.R1 || 287, R2: o.R2 || 287, g1: o.g1 || 1.4, g2: o.g2 || 1.4,
+      fric: o.fric || 0, diam: o.diam || null, heat: o.heat || null,
+      bcL: o.bcL || 'wall', bcR: o.bcR || 'wall' };
+    // conserved per unit volume: r, m=r u, E; plus rY (conservative) and phi (non-conservative)
+    S.r = new Float64Array(N); S.m = new Float64Array(N); S.E = new Float64Array(N);
+    S.rY = new Float64Array(N); S.phi = new Float64Array(N);
+    const G = N + 4; // with 2 ghost cells each side
+    const W = { r: new Float64Array(G), u: new Float64Array(G), p: new Float64Array(G), Y: new Float64Array(G), ph: new Float64Array(G) };
+    const F = { r: new Float64Array(N + 1), m: new Float64Array(N + 1), E: new Float64Array(N + 1), rY: new Float64Array(N + 1), us: new Float64Array(N + 1), phF: new Float64Array(N + 1) };
+    const k1 = ['r', 'm', 'E', 'rY', 'phi'].map(() => new Float64Array(N));
+    const old = ['r', 'm', 'E', 'rY', 'phi'].map(() => new Float64Array(N));
+
+    S.set = function (fn) { // fn(x) -> {p, T, u, Y}  (Y = 1 for gas 2)
+      for (let i = 0; i < N; i++) {
+        const s = fn(xc[i]), Y = s.Y || 0;
+        const R = S.R1 * (1 - Y) + S.R2 * Y, ph = (1 - Y) / (S.g1 - 1) + Y / (S.g2 - 1);
+        const r = s.p / (R * s.T), u = s.u || 0;
+        S.r[i] = r; S.m[i] = r * u; S.E[i] = s.p * ph + 0.5 * r * u * u; S.rY[i] = r * Y; S.phi[i] = ph;
+      }
+      S.t = 0;
+    };
+    S.prim = function (i) {
+      const r = S.r[i], u = S.m[i] / r, ph = S.phi[i], p = (S.E[i] - 0.5 * r * u * u) / ph, Y = Math.min(1, Math.max(0, S.rY[i] / r));
+      const R = S.R1 * (1 - Y) + S.R2 * Y, g = 1 + 1 / ph;
+      return { r, u, p, Y, T: p / (r * R), a: Math.sqrt(g * p / r), g, R };
+    };
+    function fillPrim() {
+      for (let i = 0; i < N; i++) {
+        const r = S.r[i], u = S.m[i] / r, ph = S.phi[i];
+        W.r[i + 2] = r; W.u[i + 2] = u; W.p[i + 2] = Math.max((S.E[i] - 0.5 * r * u * u) / ph, 1e-6); W.Y[i + 2] = S.rY[i] / r; W.ph[i + 2] = ph;
+      }
+      ghost(0, 1, 2, S.bcL, -1); ghost(G - 1, G - 2, G - 3, S.bcR, 1);
+    }
+    function ghost(g0, g1i, inner, bc, side) {
+      const j = inner, jj = side < 0 ? inner + 1 : inner - 1;
+      const cp = (dst, src, flip) => { W.r[dst] = W.r[src]; W.u[dst] = flip ? -W.u[src] : W.u[src]; W.p[dst] = W.p[src]; W.Y[dst] = W.Y[src]; W.ph[dst] = W.ph[src]; };
+      if (bc === 'wall') { cp(g1i, j, true); cp(g0, jj, true); return; }
+      if (bc === 'open') { cp(g1i, j); cp(g0, j); return; }
+      if (bc.p0 !== undefined) { // subsonic reservoir inflow (supersonic inflow if bc.M given)
+        const g = S.g1, R = S.R1; let u = W.u[j] * (-side);
+        let Tst = bc.T0 - (g - 1) / (2 * g * R) * u * u; if (Tst < 0.05 * bc.T0) { Tst = 0.05 * bc.T0; u = Math.sqrt(2 * g * R / (g - 1) * (bc.T0 - Tst)); }
+        u = Math.max(u, 0);
+        const M2 = u * u / (g * R * Tst); const pst = bc.p0 * Math.pow(1 + (g - 1) / 2 * M2, -g / (g - 1));
+        for (const d of [g0, g1i]) { W.r[d] = pst / (R * Tst); W.u[d] = u * (-side); W.p[d] = pst; W.Y[d] = 0; W.ph[d] = 1 / (g - 1); }
+        return;
+      }
+      if (bc.pb !== undefined) { // outflow: set pressure if subsonic, extrapolate if supersonic
+        cp(g1i, j); cp(g0, j);
+        const a = Math.sqrt((1 + 1 / W.ph[j]) * W.p[j] / W.r[j]);
+        if (Math.abs(W.u[j]) < a) { W.p[g1i] = bc.pb; W.p[g0] = bc.pb; }
+        return;
+      }
+    }
+    const mm = (a, b) => (a * b <= 0 ? 0 : (Math.abs(a) < Math.abs(b) ? a : b));
+    function hllc(rL, uL, pL, YL, phL, rR, uR, pR, YR, phR, k) {
+      const gL = 1 + 1 / phL, gR = 1 + 1 / phR;
+      const aL = Math.sqrt(gL * pL / rL), aR = Math.sqrt(gR * pR / rR);
+      const EL = pL * phL + 0.5 * rL * uL * uL, ER = pR * phR + 0.5 * rR * uR * uR;
+      const SL = Math.min(uL - aL, uR - aR), SR = Math.max(uL + aL, uR + aR);
+      const Ss = (pR - pL + rL * uL * (SL - uL) - rR * uR * (SR - uR)) / (rL * (SL - uL) - rR * (SR - uR));
+      let fr, fm, fE, fY, ph;
+      if (SL >= 0) { fr = rL * uL; fm = rL * uL * uL + pL; fE = uL * (EL + pL); fY = fr * YL; ph = phL; }
+      else if (SR <= 0) { fr = rR * uR; fm = rR * uR * uR + pR; fE = uR * (ER + pR); fY = fr * YR; ph = phR; }
+      else if (Ss >= 0) {
+        const c = rL * (SL - uL) / (SL - Ss);
+        const Es = c * (EL / rL + (Ss - uL) * (Ss + pL / (rL * (SL - uL))));
+        fr = rL * uL + SL * (c - rL); fm = rL * uL * uL + pL + SL * (c * Ss - rL * uL); fE = uL * (EL + pL) + SL * (Es - EL); fY = fr * YL; ph = phL;
+      } else {
+        const c = rR * (SR - uR) / (SR - Ss);
+        const Es = c * (ER / rR + (Ss - uR) * (Ss + pR / (rR * (SR - uR))));
+        fr = rR * uR + SR * (c - rR); fm = rR * uR * uR + pR + SR * (c * Ss - rR * uR); fE = uR * (ER + pR) + SR * (Es - ER); fY = fr * YR; ph = phR;
+      }
+      F.r[k] = fr; F.m[k] = fm; F.E[k] = fE; F.rY[k] = fY; F.us[k] = Math.max(Math.min(Ss, SR), SL); F.phF[k] = ph;
+    }
+    function rhs(out) {
+      fillPrim();
+      for (let k = 0; k <= N; k++) {
+        const L = k + 1, R = k + 2; // interface between W[L] and W[R]
+        const lim = (a, i) => 0.5 * mm(a[i] - a[i - 1], a[i + 1] - a[i]);
+        const rL = W.r[L] + lim(W.r, L), uL = W.u[L] + lim(W.u, L), pL = W.p[L] + lim(W.p, L), YL = W.Y[L] + lim(W.Y, L), phL = W.ph[L] + lim(W.ph, L);
+        const rR = W.r[R] - lim(W.r, R), uR = W.u[R] - lim(W.u, R), pR = W.p[R] - lim(W.p, R), YR = W.Y[R] - lim(W.Y, R), phR = W.ph[R] - lim(W.ph, R);
+        hllc(Math.max(rL, 1e-9), uL, Math.max(pL, 1e-6), YL, phL, Math.max(rR, 1e-9), uR, Math.max(pR, 1e-6), YR, phR, k);
+      }
+      for (let i = 0; i < N; i++) {
+        const V = Ac[i] * dx, a0 = Af[i], a1 = Af[i + 1], p = W.p[i + 2], r = W.r[i + 2], u = W.u[i + 2];
+        out[0][i] = -(F.r[i + 1] * a1 - F.r[i] * a0) / V;
+        out[1][i] = -(F.m[i + 1] * a1 - F.m[i] * a0) / V + p * (a1 - a0) / V;
+        out[2][i] = -(F.E[i + 1] * a1 - F.E[i] * a0) / V;
+        out[3][i] = -(F.rY[i + 1] * a1 - F.rY[i] * a0) / V;
+        out[4][i] = -((F.us[i + 1] * F.phF[i + 1]) * a1 - (F.us[i] * F.phF[i]) * a0) / V + S.phi[i] * (F.us[i + 1] * a1 - F.us[i] * a0) / V;
+        if (S.fric) { const D = S.diam ? S.diam(xc[i]) : Math.sqrt(4 * Ac[i] / Math.PI); out[1][i] -= 2 * S.fric * r * u * Math.abs(u) / D; }
+        if (S.heat) out[2][i] += r * Math.abs(u) * S.heat(xc[i]);
+      }
+    }
+    S.dtMax = function () {
+      let s = 1e-12;
+      for (let i = 0; i < N; i++) { const q = S.prim(i); s = Math.max(s, Math.abs(q.u) + q.a); }
+      return S.cfl * dx / s;
+    };
+    const U = () => [S.r, S.m, S.E, S.rY, S.phi];
+    S.step = function (dtCap) {
+      const dt = Math.min(S.dtMax(), dtCap || Infinity), u = U();
+      for (let q = 0; q < 5; q++) old[q].set(u[q]);
+      rhs(k1); for (let q = 0; q < 5; q++) for (let i = 0; i < N; i++) u[q][i] += dt * k1[q][i];
+      rhs(k1); for (let q = 0; q < 5; q++) for (let i = 0; i < N; i++) u[q][i] = 0.5 * (old[q][i] + u[q][i] + dt * k1[q][i]);
+      for (let i = 0; i < N; i++) { if (!(S.r[i] > 1e-9)) S.r[i] = 1e-9; }
+      S.t += dt; return dt;
+    };
+    S.advance = function (T) { let n = 0; while (S.t < T - 1e-15 && n < 100000) { S.step(T - S.t); n++; } return n; };
+    S.massFlow = function (i) { return S.m[i] * Ac[i]; };
+    return S;
+  }
+  return { make };
+})();
+if (typeof module !== 'undefined') module.exports = GDSim1D;
+</script>
+<script>/* GD-UI: small canvas helpers shared by the Gas Dynamics simulation widgets. */
+const GDUI = (function () {
+  const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+  const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color || '#888'; };
+  const f = (x, d = 1) => Number.isFinite(x) ? (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+  function canvas(el) { // returns {c, W, H} sized to the element, HiDPI aware
+    let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+    const W = el.clientWidth, H = el.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c, x, W, H, d };
+  }
+  function ticks(a, b, n) {
+    const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const m = [1, 2, 2.5, 5, 10].map(x => x * st).find(x => (b - a) / x <= n) || st * 10;
+    const t = []; for (let v = Math.ceil(a / m - 1e-9) * m; v <= b + 1e-9; v += m) t.push(+v.toFixed(10)); return t;
+  }
+  function frame(g, P, xd, yd, xl, yl) { // draws axes; returns scalers
+    const { x, W, H } = g; const xs = v => P.l + (v - xd[0]) / (xd[1] - xd[0]) * (W - P.l - P.r), ys = v => H - P.b - (v - yd[0]) / (yd[1] - yd[0]) * (H - P.t - P.b);
+    x.clearRect(0, 0, W, H); x.font = '13px Inter,system-ui,sans-serif'; x.lineWidth = 1;
+    const ink = css('--mute'), ln = css('--line'); x.strokeStyle = ln; x.fillStyle = ink;
+    const nar = W < 520;
+    x.textAlign = 'center'; for (const t of ticks(xd[0], xd[1], nar ? 4 : 7)) { x.beginPath(); x.moveTo(xs(t), P.t); x.lineTo(xs(t), H - P.b); x.stroke(); x.fillText(String(t), xs(t), H - P.b + 17); }
+    x.textAlign = 'right'; for (const t of ticks(yd[0], yd[1], nar ? 4 : 6)) { x.beginPath(); x.moveTo(P.l, ys(t)); x.lineTo(W - P.r, ys(t)); x.stroke(); x.fillText(String(t), P.l - 7, ys(t) + 4); }
+    x.textAlign = 'center'; x.font = '14px Inter,system-ui,sans-serif'; x.fillText(xl, (P.l + W - P.r) / 2, H - 5);
+    x.save(); x.translate(14, (P.t + H - P.b) / 2); x.rotate(-Math.PI / 2); x.fillText(yl, 0, 0); x.restore();
+    return { xs, ys };
+  }
+  function line(g, pts, col, w, dash) { const x = g.x; x.save(); x.strokeStyle = col; x.lineWidth = w || 2; x.setLineDash(dash || []); x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); x.restore(); }
+  function label(g, s, X, Y, col, align, bold) { const x = g.x; x.save(); x.fillStyle = col; x.font = (bold ? '700 ' : '') + '13px Inter,system-ui,sans-serif'; x.textAlign = align || 'left'; x.fillText(s, X, Y); x.restore(); }
+  // perceptual-ish sequential map (dark blue -> teal -> yellow) for temperature, and grey schlieren
+  function heat(t) { t = Math.max(0, Math.min(1, t)); const s = [[19, 35, 58], [31, 95, 168], [46, 139, 122], [231, 186, 82], [184, 98, 26]]; const k = t * (s.length - 1), i = Math.min(s.length - 2, Math.floor(k)), u = k - i; return s[i].map((a, j) => Math.round(a + (s[i + 1][j] - a) * u)); }
+  return { css, f, canvas, ticks, frame, line, label, heat };
+})();
+</script>
 <script>
 {
-const $=id=>document.getElementById(id);
-const f=(x,d=1)=>Number.isFinite(x)?(Math.abs(x)<0.5*10**-d?0:x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
-const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
-const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color||'#888';};
-const g=1.4,R=287,cp=1005;
-const TT=M=>1+(g-1)/2*M*M, PP=M=>TT(M)**(g/(g-1)), RR=M=>TT(M)**(1/(g-1));
-function bind(ids,fn){ids.forEach(i=>{const e=$(i);e.addEventListener('input',()=>{clearPresets();fn()});});}
-function clearPresets(){document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed','false'));}
-function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o&&o.dataset.u!==undefined){const d=+(o.dataset.d||0);o.textContent=f(+i.value,d)+o.dataset.u;}});}
-function scale(d0,d1,r0,r1){return v=>r0+(v-d0)/(d1-d0)*(r1-r0);}
-function ticks(a,b,n){const st=Math.pow(10,Math.floor(Math.log10((b-a)/n)));const m=[1,2,2.5,5,10].map(x=>x*st).find(x=>(b-a)/x<=n)||st*10;const t=[];for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)t.push(+v.toFixed(10));return t;}
-function axes(W,H,P,xs,ys,xd,yd,xl,yl,narrow){let s='';const ink=css('--mute'),ln=css('--line');ticks(xd[0],xd[1],narrow?4:7).forEach(t=>{s+=`<line x1="${xs(t)}" x2="${xs(t)}" y1="${P.t}" y2="${H-P.b}" stroke="${ln}"/><text x="${xs(t)}" y="${H-P.b+18}" fill="${ink}" font-size="13" text-anchor="middle">${t}</text>`});ticks(yd[0],yd[1],narrow?4:6).forEach(t=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${ys(t)}" y2="${ys(t)}" stroke="${ln}"/><text x="${P.l-8}" y="${ys(t)+4}" fill="${ink}" font-size="13" text-anchor="end">${t}</text>`});s+=`<text x="${(P.l+W-P.r)/2}" y="${H-6}" fill="${ink}" font-size="14" text-anchor="middle">${xl}</text><text transform="translate(14 ${(P.t+H-P.b)/2}) rotate(-90)" fill="${ink}" font-size="14" text-anchor="middle">${yl}</text>`;return s;}
-function path(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');}
-const g1=1.4,R1=287;let g4=1.4,R4=287;
+const $=id=>document.getElementById(id), {css,f}=GDUI;
+const g1=1.4,R1=287;let g4=1.4,R4=287,NC=400;
 const LD=1.0,LT=3.0,X1=1.5,X2=2.0;
 const P=[{n:'Lab tube: air drives air',r:10,T1:300,T4:300,p1:20,gas:0},{n:'Helium driver',r:10,T1:300,T4:300,p1:20,gas:1},{n:'Strong: helium, 100:1',r:100,T1:300,T4:300,p1:5,gas:1},{n:'Gentle: 2:1',r:2,T1:300,T4:300,p1:50,gas:0},{n:'Hot helium driver',r:30,T1:300,T4:700,p1:10,gas:1}];
 $('pre').innerHTML=P.map((p,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${p.n}</button>`).join('');
+const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b);});
 function setGas(i){const bs=$('gas').querySelectorAll('button');bs.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));g4=+bs[i].dataset.g;R4=+bs[i].dataset.r;}
-$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['r','T1','T4','p1'].forEach(k=>$(k).value=p[k]);setGas(p.gas);clearPresets();b.setAttribute('aria-pressed','true');run();});
-$('gas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setGas([...$('gas').children].indexOf(b));clearPresets();run();});
-function solve(r,a1,a4){
-  const F=x=>{const br=1-(g4-1)*(a1/a4)*(x-1)/Math.sqrt(2*g1*(2*g1+(g1+1)*(x-1)));return br<=0?Infinity:x*Math.pow(br,-2*g4/(g4-1));};
+function outs(){document.querySelectorAll('.knob').forEach(k=>{const i=k.querySelector('input'),o=k.querySelector('output');if(i&&o)o.textContent=f(+i.value,+(o.dataset.d||0))+o.dataset.u;});}
+const clearPre=()=>document.querySelectorAll('#pre button').forEach(b=>b.setAttribute('aria-pressed','false'));
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=P[+b.dataset.i];['r','T1','T4','p1'].forEach(k=>$(k).value=p[k]);setGas(p.gas);clearPre();b.setAttribute('aria-pressed','true');setup();});
+$('gas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setGas([...$('gas').children].indexOf(b));clearPre();setup();});
+['r','T1','T4','p1'].forEach(i=>$(i).addEventListener('input',()=>{clearPre();setup();}));
+let speed=1,view='p';seg('spd',b=>speed=+b.dataset.s);seg('var',b=>{view=b.dataset.v;draw();});seg('res',b=>{NC=+b.dataset.n;setup();});
+$('ov').addEventListener('change',()=>drawXT(true));
+
+// ---------- exact ideal solution
+function solveP21(r,a1,a4){const F=x=>{const br=1-(g4-1)*(a1/a4)*(x-1)/Math.sqrt(2*g1*(2*g1+(g1+1)*(x-1)));return br<=0?Infinity:x*Math.pow(br,-2*g4/(g4-1));};
   let lo=1,hi=2;while(F(hi)<r&&hi<1e6)hi*=2;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(F(m)<r)lo=m;else hi=m;}return (lo+hi)/2;}
-function run(){outs();
-  const r=+$('r').value,T1=+$('T1').value,T4=+$('T4').value,p1=+$('p1').value;
-  const a1=Math.sqrt(g1*R1*T1),a4=Math.sqrt(g4*R4*T4);
-  const p21=solve(r,a1,a4);const Ms=Math.sqrt(1+(g1+1)/(2*g1)*(p21-1)),Ws=Ms*a1;
-  const r21=(g1+1)*Ms*Ms/((g1-1)*Ms*Ms+2),T21=p21/r21,T2=T1*T21,up=Ws*(1-1/r21),a2=Math.sqrt(g1*R1*T2);
-  const a3=a4-(g4-1)/2*up,T3=T4*(a3/a4)**2,tail=up-a3;
-  const tend=LT/Ws;const t=+$('t').value*tend;$('t').previousElementSibling.querySelector('output').textContent=f(t*1000,2)+' ms';
-  // x–t diagram
-  const s=$('xt'),W=s.clientWidth,H=s.clientHeight,nar=W<520,Pd={l:56,r:16,t:14,b:40};
-  const xs=scale(-LD,LT,Pd.l,W-Pd.r),ys=scale(0,tend*1000*1.05,H-Pd.b,Pd.t);
-  let o=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="x-t wave diagram of the shock tube">`+axes(W,H,Pd,xs,ys,[-LD,LT],[0,+(tend*1050).toFixed(2)],'Distance from diaphragm x (m)','Time (ms)',nar);
-  const T=tend*1000*1.05;const line=(x0,sp,col,w,da)=>{const t2=Math.min(T,sp>0?(LT-x0)/sp*1000:sp<0?(-LD-x0)/sp*1000:T);return `<line x1="${xs(x0)}" y1="${ys(0)}" x2="${xs(x0+sp*t2/1000)}" y2="${ys(t2)}" stroke="${col}" stroke-width="${w}" ${da?`stroke-dasharray="${da}"`:''}/>`;};
-  o+=`<rect x="${xs(-LD)}" y="${Pd.t}" width="${xs(0)-xs(-LD)}" height="${H-Pd.b-Pd.t}" fill="${css('--soft')}" opacity="0.6"/>`;
-  for(let k=0;k<=6;k++){const sp=-a4+(tail+a4)*k/6;o+=line(0,sp,css('--blue'),k===0||k===6?2.5:1.2);}
-  o+=line(0,up,css('--teal'),2.5,'7 4')+line(0,Ws,css('--orange'),3.5);
-  for(const xg of [X1,X2])o+=`<line x1="${xs(xg)}" y1="${Pd.t}" x2="${xs(xg)}" y2="${H-Pd.b}" stroke="${css('--mute')}" stroke-dasharray="2 4"/><text x="${xs(xg)}" y="${Pd.t+12}" font-size="12" fill="${css('--mute')}" text-anchor="middle">gauge</text>`;
-  o+=`<line x1="${Pd.l}" y1="${ys(t*1000)}" x2="${W-Pd.r}" y2="${ys(t*1000)}" stroke="${css('--mute')}" stroke-width="1.5"/>`;
-  o+=`<text x="${xs(-LD)+6}" y="${H-Pd.b-8}" font-size="13" font-weight="700" fill="${css('--ink')}">4 · driver</text><text x="${xs(LT)-6}" y="${H-Pd.b-8}" font-size="13" font-weight="700" fill="${css('--ink')}" text-anchor="end">1 · test gas</text>`;
-  s.innerHTML=o+'</svg>';
-  // pressure snapshot
-  const q=$('pr'),W2=q.clientWidth,H2=q.clientHeight,P2={l:56,r:16,t:12,b:40};
-  const pmax=r*1.08;const xs2=scale(-LD,LT,P2.l,W2-P2.r),ys2=scale(0,pmax,H2-P2.b,P2.t);
-  const pts=[];for(let i=0;i<=400;i++){const x=-LD+(LT+LD)*i/400;let p;
-    if(x<-a4*t)p=r;else if(x<tail*t){const u=2/(g4+1)*(a4+x/t),a=a4-(g4-1)/2*u;p=r*Math.pow(a/a4,2*g4/(g4-1));}
-    else if(x<Ws*t)p=p21;else p=1;pts.push([xs2(x),ys2(p)]);}
-  let o2=`<svg viewBox="0 0 ${W2} ${H2}" role="img" aria-label="Pressure along the tube at the snapshot time">`+axes(W2,H2,P2,xs2,ys2,[-LD,LT],[0,+pmax.toFixed(1)],'x (m)','p / p₁',nar);
-  o2+=`<path d="${path(pts)}" stroke="${css('--ink')}" stroke-width="2.5" fill="none"/><line x1="${xs2(up*t)}" y1="${P2.t}" x2="${xs2(up*t)}" y2="${H2-P2.b}" stroke="${css('--teal')}" stroke-dasharray="6 4"/>`;
-  o2+=`<text x="${Math.min(xs2(Ws*t)+6,W2-P2.r-60)}" y="${ys2(p21)-6}" font-size="13" fill="${css('--orange')}" font-weight="700">shock</text>`;
-  q.innerHTML=o2+'</svg>';
-  const dt=(X2-X1)/Ws*1000,testT=(X2/up-X2/Ws)*1000;
-  $('reads').innerHTML=[['big',f(Ms,3),'Shock Mach number Mₛ'],['',f(Ws,0)+' m/s','Shock speed Wₛ'],['',f(p21,3),'Pressure jump p₂/p₁'],['',f(T2,0)+' K','Test gas behind shock T₂'],['',f(up,0)+' m/s','Gas speed behind shock u₂'],['',f(up/a2,2),'Its Mach number u₂/a₂'],['',f(dt,3)+' ms','Gauge Δt (0.5 m apart)'],['',f(T3,0)+' K','Driver gas behind fan T₃']].map(([c,b,l])=>`<div class="read ${c}"><b>${b}</b><span>${l}</span></div>`).join('');
-  const v=$('verdict');
-  if(up/a2>1){v.className='verdict mid';v.textContent='Strong shock: the gas behind it moves faster than its own speed of sound (u₂/a₂ = '+f(up/a2,2)+'). Test time at the gauge 2.0 m out: '+f(testT,2)+' ms before the driver gas arrives.';}
-  else{v.className='verdict ok';v.textContent='The shock drags the test gas along at '+f(up,0)+' m/s. At the gauge 2.0 m out the hot, compressed test gas lasts '+f(testT,2)+' ms before the driver gas (contact surface) arrives.';}
+let wallCap=null,X={},sim=null,parts=[],running=false,done=false,xtBuf=null,xtRows=0,gauge=[],arr=[null,null],last=0;
+function theory(){
+  const r=+$('r').value,T1=+$('T1').value,T4=+$('T4').value,p1=+$('p1').value*1e3;
+  const a1=Math.sqrt(g1*R1*T1),a4=Math.sqrt(g4*R4*T4),p21=solveP21(r,a1,a4);
+  const Ms=Math.sqrt(1+(g1+1)/(2*g1)*(p21-1)),Ws=Ms*a1,r21=(g1+1)*Ms*Ms/((g1-1)*Ms*Ms+2),T2=T1*p21/r21,up=Ws*(1-1/r21),a2=Math.sqrt(g1*R1*T2);
+  const a3=a4-(g4-1)/2*up,T3=T4*(a3/a4)**2,tail=up-a3,p3=p21;
+  // reflected shock off the end wall (gas brought to rest)
+  const lhs=Ms/(Ms*Ms-1)*Math.sqrt(1+2*(g1-1)/((g1+1)**2)*(Ms*Ms-1)*(g1+1/(Ms*Ms)));
+  let lo=1.0001,hi=20;for(let i=0;i<100;i++){const m=(lo+hi)/2;if(m/(m*m-1)>lhs)lo=m;else hi=m;}const MR=(lo+hi)/2;
+  const p52=1+2*g1/(g1+1)*(MR*MR-1),r52=(g1+1)*MR*MR/((g1-1)*MR*MR+2),T5=T2*p52/r52;
+  const tEnd=1.9*LT/Ws,tRef=Math.min(LT/Ws,LD/a4);
+  const WR=MR*a2-up;X={WR,r,T1,T4,p1,a1,a4,p21,Ms,Ws,r21,T2,up,a2,a3,T3,tail,MR,p5:p21*p52,T5,tEnd,tRef};
 }
-bind(['r','T1','T4','p1','t'],run);const ro=new ResizeObserver(run);ro.observe($('xt'));
+function exact(x,t){ // returns {p,T,u,r} in SI at (x,t) before the first reflection
+  const {r,p1,T1,T4,a4,up,tail,Ws,p21,T2,T3}=X; const rho=(p,T,R)=>p/(R*T);
+  if(t<=0)return x<0?{p:r*p1,T:T4,u:0,r:rho(r*p1,T4,R4)}:{p:p1,T:T1,u:0,r:rho(p1,T1,R1)};
+  if(x< -a4*t) return {p:r*p1,T:T4,u:0,r:rho(r*p1,T4,R4)};
+  if(x< tail*t){const u=2/(g4+1)*(a4+x/t),a=a4-(g4-1)/2*u,T=T4*(a/a4)**2,p=r*p1*Math.pow(a/a4,2*g4/(g4-1));return {p,T,u,r:rho(p,T,R4)};}
+  if(x< up*t) return {p:p21*p1,T:T3,u:up,r:rho(p21*p1,T3,R4)};
+  if(x< Ws*t) return {p:p21*p1,T:T2,u:up,r:rho(p21*p1,T2,R1)};
+  return {p:p1,T:T1,u:0,r:rho(p1,T1,R1)};
+}
+function setup(){
+  outs();theory();running=false;done=false;$('go').textContent='Burst ▶';
+  sim=GDSim1D.make({N:NC,x0:-LD,x1:LT,R1,R2:R4,g1,g2:g4,bcL:'wall',bcR:'wall',cfl:0.7});
+  sim.set(x=>x<0?{p:X.r*X.p1,T:X.T4,Y:1}:{p:X.p1,T:X.T1,Y:0});
+  parts=[];const np=160;for(let k=0;k<np;k++){const x=-LD+(LD+LT)*(k+0.5)/np;parts.push({x,y:0.2+0.6*((k*0.618)%1),drv:x<0});}
+  gauge=[];arr=[null,null];wallCap=null;xtRows=0;xtBuf=null;readouts();draw();drawXT(true);
+}
+const cellAt=x=>Math.max(0,Math.min(sim.N-1,Math.floor((x+LD)/sim.dx)));
+function readouts(){
+  const R=(c,b,l)=>`<div class="read ${c}"><b>${b}</b><span>${l}</span></div>`;
+  $('reads').innerHTML=R('big',f(X.Ms,3),'Shock Mach number Mₛ')+R('',f(X.Ws,0)+' m/s','Shock speed Wₛ')+R('',f(X.p21,3),'Pressure jump p₂/p₁')+R('',f(X.T2,0)+' K','Test gas behind shock T₂')+R('',f(X.up,0)+' m/s','Gas speed behind shock u₂')+R('',f(X.T5,0)+' K','Behind reflected shock T₅ (gas at rest)')+R('',f((X2-X1)/X.Ws*1000,3)+' ms','Gauge Δt for 0.5 m')+R('',f(X.T3,0)+' K','Driver gas behind fan T₃');
+  let m='';
+  if(arr[0]!==null&&arr[1]!==null){const dt=arr[1]-arr[0],W=(X2-X1)/dt;m+=R('sim big',f(W,0)+' m/s','Wₛ from the gauges = 0.5 m / '+f(dt*1000,3)+' ms')+R('sim',f(W/X.a1,3),'Mₛ measured')+R('sim',f((W/X.Ws-1)*100,1)+'%','Difference from theory');}
+  else m+=R('sim big','—','Waiting for the shock to reach both gauges');
+  if(wallCap)m+=R('sim',f(wallCap.T,0)+' K','End-wall gas just after the reflection (T₅)')+R('sim',f(wallCap.u,0)+' m/s','Its speed');
+  $('meas').innerHTML=m;
+  const v=$('verdict');
+  if(!running&&sim&&sim.t===0){v.className='verdict mid';v.textContent='Press Burst. The simulation starts from rest with the diaphragm at x = 0.';}
+  else if(sim.t<LT/X.Ws){v.className='verdict ok';v.textContent='The shock is crossing the test section. Behind it the orange gas moves at about '+f(X.up,0)+' m/s in the same direction.';}
+  else{v.className='verdict mid';v.textContent='The shock has reflected from the end wall. Behind the reflected shock the test gas is brought to rest and heated again: the idea of a reflected-shock tunnel.';}
+}
+// ---------- drawing
+function draw(){
+  if(!sim)return;
+  // tube strip
+  {const g=GDUI.canvas($('tube')),x=g.x,W=g.W,H=g.H,l=14,r=14,t=26,b=22,w=W-l-r;
+   x.clearRect(0,0,W,H);
+   let Tmin=Math.min(X.T1,X.T3,X.T4)*0.9,Tmax=Math.max(X.T5,X.T2,X.T4)*1.02;
+   for(let i=0;i<sim.N;i++){const q=sim.prim(i),c=GDUI.heat((q.T-Tmin)/(Tmax-Tmin));x.fillStyle=`rgb(${c})`;x.fillRect(l+w*i/sim.N,t,w/sim.N+1,H-t-b);}
+   x.strokeStyle=css('--ink');x.lineWidth=2;x.strokeRect(l,t,w,H-t-b);
+   for(const pt of parts){x.fillStyle=pt.drv?'#7FB0EE':'#F0A35A';x.strokeStyle='#13233A';x.lineWidth=1;x.beginPath();x.arc(l+w*(pt.x+LD)/(LD+LT),t+(H-t-b)*pt.y,3.2,0,7);x.fill();x.stroke();}
+   const X0=l+w*LD/(LD+LT);x.setLineDash([4,3]);x.strokeStyle=css('--mute');x.beginPath();x.moveTo(X0,t-4);x.lineTo(X0,H-b+4);x.stroke();x.setLineDash([]);
+   GDUI.label(g,'driver (4)',l,t-8,css('--mute'));GDUI.label(g,'test gas (1)',W-r,t-8,css('--mute'),'right');if(W>520)GDUI.label(g,'diaphragm',X0,t-8,css('--mute'),'center');
+   [X1,X2].forEach((xg,k)=>{const X9=l+w*(xg+LD)/(LD+LT);x.fillStyle=css('--ink');x.fillRect(X9-2,H-b,4,8);GDUI.label(g,W>520?'gauge '+(k+1):String(k+1),X9,H-4,css('--mute'),'center');});
+  }
+  // profile
+  {const g=GDUI.canvas($('pr')),P={l:56,r:14,t:12,b:38};
+   const get={p:q=>q.p/X.p1,T:q=>q.T,u:q=>q.u,r:q=>q.r};const lab={p:'p / p₁',T:'T (K)',u:'u (m/s)',r:'ρ (kg/m³)'}[view];
+   const vals=[];for(let i=0;i<sim.N;i++)vals.push(get[view](sim.prim(i)));
+   let lo=Math.min(...vals),hi=Math.max(...vals);const ex=[];if(sim.t<X.tRef&&sim.t>0)for(let k=0;k<=300;k++){const xx=-LD+(LD+LT)*k/300;ex.push([xx,get[view](exact(xx,sim.t))]);}
+   ex.forEach(e=>{lo=Math.min(lo,e[1]);hi=Math.max(hi,e[1]);});
+   if(view==='p'){lo=0;hi=Math.max(hi,X.r)*1.05;}else{const pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;}
+   const {xs,ys}=GDUI.frame(g,P,[-LD,LT],[+lo.toPrecision(3),+hi.toPrecision(3)],'Distance from diaphragm x (m)',lab);
+   if(ex.length)GDUI.line(g,ex.map(e=>[xs(e[0]),ys(e[1])]),css('--orange'),2,[7,5]);
+   GDUI.line(g,vals.map((v,i)=>[xs(sim.xc[i]),ys(v)]),css('--ink'),2.5);
+  }
+  // gauges
+  {const g=GDUI.canvas($('gg')),P={l:56,r:14,t:12,b:38};const tm=X.tEnd*1000,pm=Math.max(X.p5,X.p21)*1.1;
+   const {xs,ys}=GDUI.frame(g,P,[0,+tm.toPrecision(2)],[0,+pm.toPrecision(2)],'Time after burst (ms)','p / p₁');
+   if(gauge.length){const cl=v=>ys(Math.min(v,pm));GDUI.line(g,gauge.map(s=>[xs(s[0]*1000),cl(s[1])]),css('--blue'),2.2);GDUI.line(g,gauge.map(s=>[xs(s[0]*1000),cl(s[2])]),css('--teal'),2.2);}
+   
+   arr.forEach((a,k)=>{if(a!==null){const X9=xs(a*1000);g.x.save();g.x.strokeStyle=k?css('--teal'):css('--blue');g.x.setLineDash([3,3]);g.x.beginPath();g.x.moveTo(X9,P.t);g.x.lineTo(X9,g.H-P.b);g.x.stroke();g.x.restore();}});
+  }
+  $('clk').textContent=f(sim.t*1000,2)+' ms';
+}
+function recordXT(){ // one row of numerical schlieren per call
+  const el=$('xt'),rows=220;if(!xtBuf){xtBuf=new Uint8ClampedArray(sim.N*rows*4).fill(0);xtRows=0;}
+  const row=Math.min(rows-1,Math.floor(sim.t/X.tEnd*rows));
+  for(let rr=xtRows;rr<=row;rr++){
+    let gmax=1e-9;const gr=new Float32Array(sim.N);
+    for(let i=1;i<sim.N-1;i++){gr[i]=Math.abs(sim.r[i+1]-sim.r[i-1])/sim.r[i];gmax=Math.max(gmax,gr[i]);}
+    for(let i=0;i<sim.N;i++){const s=Math.exp(-gr[i]*sim.N/40),k=((rows-1-rr)*sim.N+i)*4,c=sim.rY[i]/sim.r[i]>0.5?[214,228,246]:[248,232,214];
+      xtBuf[k]=c[0]*s;xtBuf[k+1]=c[1]*s;xtBuf[k+2]=c[2]*s;xtBuf[k+3]=255;}
+  }
+  xtRows=row+1;
+}
+function drawXT(full){
+  if(!sim)return;const g=GDUI.canvas($('xt')),P={l:56,r:14,t:12,b:38},tm=X.tEnd*1000;
+  const {xs,ys}=GDUI.frame(g,P,[-LD,LT],[0,+tm.toPrecision(2)],'Distance from diaphragm x (m)','Time (ms)');
+  if(xtBuf){const rows=xtBuf.length/(sim.N*4),img=new ImageData(xtBuf,sim.N,rows),oc=document.createElement('canvas');oc.width=sim.N;oc.height=rows;oc.getContext('2d').putImageData(img,0,0);
+    g.x.save();g.x.imageSmoothingEnabled=false;g.x.globalAlpha=1;g.x.drawImage(oc,0,0,sim.N,rows,xs(-LD),ys(tm),xs(LT)-xs(-LD),ys(0)-ys(tm));g.x.restore();}
+  if($('ov').checked){const T=X.tRef*1000,L=(x0,sp,col,w,d)=>GDUI.line(g,[[xs(x0),ys(0)],[xs(x0+sp*T/1000),ys(T)]],col,w,d);
+    L(0,X.Ws,css('--orange'),2.5);L(0,X.up,css('--teal'),2,[6,4]);L(0,-X.a4,css('--blue'),1.6);L(0,X.tail,css('--blue'),1.6);}
+  g.x.save();g.x.strokeStyle=css('--mute');g.x.setLineDash([2,4]);for(const xg of [X1,X2]){g.x.beginPath();g.x.moveTo(xs(xg),P.t);g.x.lineTo(xs(xg),g.H-P.b);g.x.stroke();}g.x.restore();
+}
+function tick(now){
+  if(!running){last=0;return;}
+  const dtw=last?Math.min(0.05,(now-last)/1000):0.016;last=now;
+  const target=Math.min(X.tEnd,sim.t+dtw*speed*X.tEnd/8);
+  let n=0;while(sim.t<target-1e-12&&n<400){const dt=sim.step(target-sim.t);n++;
+    for(const pt of parts){const i=cellAt(pt.x),q=sim.m[i]/sim.r[i];pt.x=Math.max(-LD,Math.min(LT,pt.x+q*dt));}
+    const q1=sim.prim(cellAt(X1)),q2=sim.prim(cellAt(X2)),mid=1+(X.p21-1)/2;
+    if(arr[0]===null&&q1.p/X.p1>mid)arr[0]=sim.t;if(arr[1]===null&&q2.p/X.p1>mid)arr[1]=sim.t;}
+  if(!wallCap&&sim.t>=LT/X.Ws+0.2/X.WR){const q=sim.prim(cellAt(LT-0.05));wallCap={T:q.T,u:q.u};}
+  const q1=sim.prim(cellAt(X1)),q2=sim.prim(cellAt(X2));gauge.push([sim.t,q1.p/X.p1,q2.p/X.p1]);
+  recordXT();draw();drawXT();readouts();
+  if(sim.t>=X.tEnd-1e-12){running=false;done=true;$('go').textContent='Run again ↺';return;}
+  requestAnimationFrame(tick);
+}
+$('go').addEventListener('click',()=>{if(done){setup();}if(running){running=false;$('go').textContent='Resume ▶';return;}running=true;$('go').textContent='Pause ❚❚';requestAnimationFrame(tick);});
+$('rs').addEventListener('click',setup);
+new ResizeObserver(()=>{draw();drawXT();}).observe($('xt'));
+setup();
 }
 </script></body></html>
