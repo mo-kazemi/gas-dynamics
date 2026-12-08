@@ -1,4 +1,4 @@
-import { pageInit, fill, h, $, COURSE, podium, SCORING } from "./app.js?v=20261208131427";
+import { pageInit, fill, h, $, COURSE, podium, SCORING } from "./app.js?v=20261208134755";
 
 const b = await pageInit("leaderboard.html");
 const app = $("#app");

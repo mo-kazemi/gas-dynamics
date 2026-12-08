@@ -223,6 +223,9 @@ const GDSim1D = (function () {
       const cp = (dst, src, flip) => { W.r[dst] = W.r[src]; W.u[dst] = flip ? -W.u[src] : W.u[src]; W.p[dst] = W.p[src]; W.Y[dst] = W.Y[src]; W.ph[dst] = W.ph[src]; };
       if (bc === 'wall') { cp(g1i, j, true); cp(g0, jj, true); return; }
       if (bc === 'open') { cp(g1i, j); cp(g0, j); return; }
+      if (bc.piston) { // wall moving at speed up(t) (small-displacement approximation: wall stays at the boundary)
+        const up = bc.piston(S.t) * (-side) ; cp(g1i, j, true); cp(g0, jj, true);
+        W.u[g1i] = 2 * bc.piston(S.t) - W.u[j]; W.u[g0] = 2 * bc.piston(S.t) - W.u[jj]; return; }
       if (bc.p0 !== undefined) { // subsonic reservoir inflow (supersonic inflow if bc.M given)
         const g = S.g1, R = S.R1; let u = W.u[j] * (-side);
         let Tst = bc.T0 - (g - 1) / (2 * g * R) * u * u; if (Tst < 0.05 * bc.T0) { Tst = 0.05 * bc.T0; u = Math.sqrt(2 * g * R / (g - 1) * (bc.T0 - Tst)); }
@@ -422,9 +425,9 @@ function draw(){
    if(hist.length){GDUI.line(G,hist.map(h=>[xs(h[0]*1000),ys(Math.min(1.2,Math.max(0,h[1])))]),css('--blue'),2.2);GDUI.line(G,hist.map(h=>[xs(h[0]*1000),ys(Math.min(1.2,Math.max(0,h[2])))]),css('--teal'),2.2);}
   }
   $('sclk').textContent=f(sim.t*1000,1)+' ms';
-  const a=sim.prim(cell(X0+0.02)),b=sim.prim(cell(X1-0.01)),M1=a.u/a.a,M2=b.u/b.a;
+  const a=sim.prim(cell(X0+0.02)),b=sim.prim(cell(X1-0.0001)),M1=a.u/a.a,M2=b.u/b.a;
   const Rd=(c,v,l)=>`<div class="read ${c}"><b>${v}</b><span>${l}</span></div>`;
-  $('sreads').innerHTML=Rd('sim',f(M1,3),'Inlet Mach M₁ (simulation)')+Rd('sim',f(M2,3),'Exit Mach M₂ (simulation)')+Rd('',f(th.M1,3),'Theory: M₁ for this tank and p_b')+Rd('',f(th.M2,3),'Theory: M₂'+(th.choked?' (choked)':''));
+  $('sreads').innerHTML=Rd('sim',f(M1,3),'Inlet Mach M₁ (simulation)')+Rd('sim',f(M2,3),'Exit Mach M₂ (simulation, last cell: reads a few % low near M = 1, where M changes steeply)')+Rd('',f(th.M1,3),'Theory: M₁ for this tank and p_b')+Rd('',f(th.M2,3),'Theory: M₂'+(th.choked?' (choked)':''));
   const v=$('sverdict');
   if(sim.bcL==='wall'){v.className='verdict mid';v.textContent='Press Open the tank. The pipe starts full of still air at the back pressure.';}
   else if(th.choked){v.className='verdict bad';v.textContent=(FAN?'Choked by friction: ':'Thermally choked: ')+'the exit is sonic, so the inlet Mach number has fallen to '+f(th.M1,3)+'. Lowering p_b further changes nothing inside the pipe.';}

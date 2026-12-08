@@ -1,7 +1,7 @@
 // Shared page helpers: header, sign-in panel, plan bar, poll bars, podium, scoring.
-import { backend } from "./backend.js?v=20261208131427";
-import { COURSE } from "./data.js?v=20261208131427";
-import { SCORING } from "./config.js?v=20261208131427";
+import { backend } from "./backend.js?v=20261208134755";
+import { COURSE } from "./data.js?v=20261208134755";
+import { SCORING } from "./config.js?v=20261208134755";
 
 export { COURSE, SCORING };
 export const $ = (s, r = document) => r.querySelector(s);

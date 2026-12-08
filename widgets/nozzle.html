@@ -58,7 +58,7 @@ svg text{font-family:Inter,sans-serif}
 <div class="ctrl">
 <div class="card ctrl"><h2>Nozzle and tank</h2><div class="presets" id="pre"></div>
 <div class="knob"><label for="AR">Exit-to-throat area ratio Aₑ/A_t <output data-u="" data-d="2"></output></label><input id="AR" type="range" min="1" max="25" step="0.01" value="1.69"></div>
-<div class="knob"><label for="pb">Back pressure p_b/p₀ <output data-u="" data-d="3"></output></label><input id="pb" type="range" min="0.001" max="1" step="0.001" value="0.5"></div>
+<div class="knob"><label for="pb">Back pressure p_b/p₀ <output data-u="" data-d="3"></output></label><input id="pb" type="range" min="0.001" max="1" step="0.0005" value="0.5"></div>
 <div class="knob"><label for="p0">Tank pressure p₀ <output data-u=" kPa" data-d="0"></output></label><input id="p0" type="range" min="100" max="7000" step="10" value="500"></div>
 <div class="knob"><label for="T0">Tank temperature T₀ <output data-u=" K" data-d="0"></output></label><input id="T0" type="range" min="250" max="3500" step="5" value="300"></div>
 <div class="knob"><label for="At">Throat area A_t <output data-u=" cm²" data-d="1"></output></label><input id="At" type="range" min="0.1" max="500" step="0.1" value="10"></div>
@@ -260,6 +260,9 @@ const GDSim1D = (function () {
       const cp = (dst, src, flip) => { W.r[dst] = W.r[src]; W.u[dst] = flip ? -W.u[src] : W.u[src]; W.p[dst] = W.p[src]; W.Y[dst] = W.Y[src]; W.ph[dst] = W.ph[src]; };
       if (bc === 'wall') { cp(g1i, j, true); cp(g0, jj, true); return; }
       if (bc === 'open') { cp(g1i, j); cp(g0, j); return; }
+      if (bc.piston) { // wall moving at speed up(t) (small-displacement approximation: wall stays at the boundary)
+        const up = bc.piston(S.t) * (-side) ; cp(g1i, j, true); cp(g0, jj, true);
+        W.u[g1i] = 2 * bc.piston(S.t) - W.u[j]; W.u[g0] = 2 * bc.piston(S.t) - W.u[jj]; return; }
       if (bc.p0 !== undefined) { // subsonic reservoir inflow (supersonic inflow if bc.M given)
         const g = S.g1, R = S.R1; let u = W.u[j] * (-side);
         let Tst = bc.T0 - (g - 1) / (2 * g * R) * u * u; if (Tst < 0.05 * bc.T0) { Tst = 0.05 * bc.T0; u = Math.sqrt(2 * g * R / (g - 1) * (bc.T0 - Tst)); }
