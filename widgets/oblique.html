@@ -64,7 +64,34 @@ svg text{font-family:Inter,sans-serif}
 <p class="note" style="margin:0">Air, γ = 1.4. Angles from the upstream flow direction.</p>
 </div>
 <div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
-</div></div></main>
+</div></div></main><section class="band" style="padding-top:0"><div class="wrap">
+<div class="card" id="simcard">
+<p class="step">Live simulation</p>
+<h2>Watch it happen: the flow over the wedge, computed</h2>
+<p class="note" style="margin:6px 0 0">Your device solves the two-dimensional flow equations on a grid around the wedge, starting from the free stream at the Mach number and angle you set above. Within a few seconds the shock forms by itself. The dashed orange line is the theory’s shock angle, so you can compare. Orange dots are gas particles: watch them turn at the shock.</p>
+<div class="bar"><div class="seg" id="sscene"><button type="button" data-s="wedge" aria-pressed="true">Wedge</button><button type="button" data-s="refl" aria-pressed="false">Reflection from a wall</button><button type="button" data-s="intake" aria-pressed="false">Two-ramp intake (Studio D)</button></div></div>
+<div class="knob" id="th2k" hidden><label for="th2"><span>Second ramp: extra turn θ₂</span> <output id="th2o"></output></label><input id="th2" type="range" min="0" max="25" step="0.5" value="8"></div>
+<div class="fig s2" id="s2"></div>
+<div class="bar"><button type="button" class="go" id="sgo">Run ▶</button><button type="button" id="srs">Restart</button>
+<div class="seg" id="sview"><button type="button" data-v="schlieren" aria-pressed="true">Schlieren</button><button type="button" data-v="p" aria-pressed="false">Pressure</button><button type="button" data-v="M" aria-pressed="false">Mach</button></div>
+<div class="seg" id="sgrid"><button type="button" data-n="96" aria-pressed="false">Coarse</button><button type="button" data-n="130" aria-pressed="true">Standard</button><button type="button" data-n="190" aria-pressed="false">Fine</button></div>
+<span class="clock" id="sclk"></span></div>
+<div class="legend" id="slegend"></div>
+<div class="reads" id="sreads" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px"></div>
+<div id="sverdict" class="verdict" style="margin-top:12px"></div>
+<div class="tasks" style="margin-top:16px" id="stry"></div>
+</div></div></section>
+<style>
+.fig.s2{min-height:360px}
+@media(max-width:860px){.fig.s2{min-height:260px}#sreads{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.bar button.go{background:var(--blue);color:var(--panel);border-color:var(--blue);min-width:110px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font-size:14px;min-height:38px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.clock{font:700 16px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;margin-left:auto}
+.read.sim b{color:var(--teal)}
+</style>
+
+
 <section class="band" style="padding-top:0"><div class="wrap tasks">
 <div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A Mach 2 stream meets a 10° wedge. Is the shock angle closer to 10°, 30°, 40° or 90°? Is the flow behind it supersonic or subsonic?</p></div>
 <div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Mach 2, 10° wedge”. Read β, M₂ and p₂/p₁.</li><li>Raise θ slowly. At what angle does the shock detach?</li><li>Tick “strong solution”. What changes about M₂?</li><li>Tick “reflect”. How much does the reflected shock raise the pressure again?</li></ol></div>
@@ -142,5 +169,330 @@ function run(){outs();
 }
 ['M','th','strong','refl'].forEach(i=>$(i).addEventListener('input',()=>{clearPresets();run();}));
 const ro=new ResizeObserver(()=>run());ro.observe($('tb'));
+
+
 }
-</script></body></html>
+</script><script>/* GD-SIM2D: two-dimensional unsteady Euler solver for the Gas Dynamics widgets.
+   Cartesian finite volume, MUSCL (minmod) on primitives, HLLC fluxes, SSP-RK2.
+   Solid bodies are polygons handled by an immersed-boundary ghost-cell method
+   (slip walls: mirrored normal velocity at the image point). Domain edges:
+   'in' (fixed state), 'out' (zero gradient), 'wall' (slip), or a function of the
+   coordinate along the edge returning one of those. Perfect gas, gamma = 1.4 by default. */
+const GDSim2D = (function () {
+  function sdPoly(px, py, P) { // signed distance (negative inside) and outward normal
+    let best = 1e30, nx = 0, ny = 0, inside = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const ax = P[j][0], ay = P[j][1], bx = P[i][0], by = P[i][1];
+      if (((ay > py) !== (by > py)) && (px < (bx - ax) * (py - ay) / (by - ay) + ax)) inside = !inside;
+      const ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey; let t = l2 ? ((px - ax) * ex + (py - ay) * ey) / l2 : 0; t = Math.max(0, Math.min(1, t));
+      const cx = ax + t * ex - px, cy = ay + t * ey - py, d = Math.hypot(cx, cy);
+      if (d < best) { best = d; nx = -cx; ny = -cy; }
+    }
+    const n = Math.hypot(nx, ny) || 1; nx /= n; ny /= n;
+    if (inside) { nx = -nx; ny = -ny; } // normal points from the body into the fluid
+    return { d: inside ? -best : best, nx, ny };
+  }
+  function make(o) {
+    const nx = o.nx, ny = o.ny, x0 = o.x0, x1 = o.x1, y0 = o.y0, y1 = o.y1, g = o.gamma || 1.4;
+    const dx = (x1 - x0) / nx, dy = (y1 - y0) / ny, G = 2, NX = nx + 2 * G, NY = ny + 2 * G, NC = NX * NY;
+    const id = (i, j) => (j + G) * NX + (i + G); // i,j interior indices (can be -2..n+1)
+    const S = { nx, ny, dx, dy, x0, y0, x1, y1, g, t: 0, cfl: o.cfl || 0.6, bodies: o.bodies || [], bc: o.bc, inflow: o.inflow };
+    const r = new Float64Array(NC), mu = new Float64Array(NC), mv = new Float64Array(NC), E = new Float64Array(NC);
+    const R0 = new Float64Array(NC), MU0 = new Float64Array(NC), MV0 = new Float64Array(NC), E0 = new Float64Array(NC);
+    const Wr = new Float64Array(NC), Wu = new Float64Array(NC), Wv = new Float64Array(NC), Wp = new Float64Array(NC);
+    const dr = new Float64Array(NC), du = new Float64Array(NC), dv = new Float64Array(NC), dE = new Float64Array(NC);
+    const solid = new Uint8Array(NC);
+    S.r = r; S.mu = mu; S.mv = mv; S.E = E; S.solid = solid; S.id = id; S.NX = NX;
+    S.xc = i => x0 + (i + 0.5) * dx; S.yc = j => y0 + (j + 0.5) * dy;
+    // ---------- immersed boundary set-up
+    const ghosts = [];
+    function buildBodies() {
+      solid.fill(0); ghosts.length = 0;
+      for (let j = -G; j < ny + G; j++) for (let i = -G; i < nx + G; i++) {
+        const X = S.xc(i), Y = S.yc(j); let best = null;
+        for (const b of S.bodies) { const s = sdPoly(X, Y, b); if (!best || s.d < best.d) best = s; }
+        if (best && best.d < 0) {
+          solid[id(i, j)] = 1;
+          if (-best.d < 2.6 * Math.max(dx, dy)) {
+            const ix = X - 2 * best.d * best.nx, iy = Y - 2 * best.d * best.ny; // image point in the fluid
+            ghosts.push({ k: id(i, j), ix, iy, nx: best.nx, ny: best.ny });
+          }
+        }
+      }
+      for (const gh of ghosts) { // bilinear stencil at the image point
+        const fi = (gh.ix - x0) / dx - 0.5, fj = (gh.iy - y0) / dy - 0.5, i0 = Math.floor(fi), j0 = Math.floor(fj), a = fi - i0, b = fj - j0;
+        const st = [], w = [];
+        for (const [di, dj, ww] of [[0, 0, (1 - a) * (1 - b)], [1, 0, a * (1 - b)], [0, 1, (1 - a) * b], [1, 1, a * b]]) {
+          const ii = Math.max(-G, Math.min(nx + G - 1, i0 + di)), jj = Math.max(-G, Math.min(ny + G - 1, j0 + dj)), k = id(ii, jj);
+          if (!solid[k] && ww > 1e-6) { st.push(k); w.push(ww); }
+        }
+        if (!st.length) { // fall back to the nearest fluid neighbour
+          let bestk = -1, bd = 1e30; const ci = Math.round(fi), cj = Math.round(fj);
+          for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) { const ii = ci + di, jj = cj + dj; if (ii < -G || jj < -G || ii >= nx + G || jj >= ny + G) continue; const k = id(ii, jj); if (!solid[k]) { const dd = di * di + dj * dj; if (dd < bd) { bd = dd; bestk = k; } } }
+          if (bestk >= 0) { st.push(bestk); w.push(1); }
+        }
+        const sw = w.reduce((s, v) => s + v, 0) || 1; gh.st = st; gh.w = w.map(v => v / sw);
+      }
+    }
+    S.setBodies = function (b) { S.bodies = b; buildBodies(); };
+    S.set = function (fn) {
+      for (let j = -G; j < ny + G; j++) for (let i = -G; i < nx + G; i++) {
+        const s = fn(S.xc(i), S.yc(j)), k = id(i, j);
+        r[k] = s.r; mu[k] = s.r * s.u; mv[k] = s.r * s.v; E[k] = s.p / (g - 1) + 0.5 * s.r * (s.u * s.u + s.v * s.v);
+      }
+      S.t = 0;
+    };
+    function prim() {
+      for (let k = 0; k < NC; k++) { const R = Math.max(r[k], 1e-9), u = mu[k] / R, v = mv[k] / R; Wr[k] = R; Wu[k] = u; Wv[k] = v; Wp[k] = Math.max((g - 1) * (E[k] - 0.5 * R * (u * u + v * v)), 1e-6); }
+    }
+    function edge(kind, kg, kin, nxn, nyn) { // fill ghost kg from interior kin; (nxn,nyn) = outward normal
+      if (kind === 'out') { Wr[kg] = Wr[kin]; Wu[kg] = Wu[kin]; Wv[kg] = Wv[kin]; Wp[kg] = Wp[kin]; return; }
+      if (kind === 'wall') { const un = Wu[kin] * nxn + Wv[kin] * nyn; Wr[kg] = Wr[kin]; Wu[kg] = Wu[kin] - 2 * un * nxn; Wv[kg] = Wv[kin] - 2 * un * nyn; Wp[kg] = Wp[kin]; return; }
+      const s = kind === 'in' ? S.inflow : kind; Wr[kg] = s.r; Wu[kg] = s.u; Wv[kg] = s.v; Wp[kg] = s.p;
+    }
+    const kindAt = (b, c) => (typeof b === 'function' ? b(c) : b);
+    function bcs() {
+      for (let j = 0; j < ny; j++) for (let q = 1; q <= G; q++) {
+        edge(kindAt(S.bc.left, S.yc(j)), id(-q, j), id(q - 1, j), -1, 0);
+        edge(kindAt(S.bc.right, S.yc(j)), id(nx - 1 + q, j), id(nx - q, j), 1, 0);
+      }
+      for (let i = -G; i < nx + G; i++) for (let q = 1; q <= G; q++) {
+        const ii = Math.max(0, Math.min(nx - 1, i));
+        edge(kindAt(S.bc.bottom, S.xc(ii)), id(i, -q), id(i, q - 1), 0, -1);
+        edge(kindAt(S.bc.top, S.xc(ii)), id(i, ny - 1 + q), id(i, ny - q), 0, 1);
+      }
+      for (const gh of ghosts) {
+        let R = 0, u = 0, v = 0, p = 0; for (let m = 0; m < gh.st.length; m++) { const k = gh.st[m], w = gh.w[m]; R += w * Wr[k]; u += w * Wu[k]; v += w * Wv[k]; p += w * Wp[k]; }
+        const un = u * gh.nx + v * gh.ny; Wr[gh.k] = R; Wp[gh.k] = p; Wu[gh.k] = u - 2 * un * gh.nx; Wv[gh.k] = v - 2 * un * gh.ny;
+      }
+    }
+    const mm = (a, b) => (a * b <= 0 ? 0 : (Math.abs(a) < Math.abs(b) ? a : b));
+    const lim = (A, a, b, c) => 0.5 * mm(A[b] - A[a], A[c] - A[b]);
+    const F = new Float64Array(4);
+    function hllc(rL, uL, vL, pL, rR, uR, vR, pR) { // normal velocity u, tangential v
+      const aL = Math.sqrt(g * pL / rL), aR = Math.sqrt(g * pR / rR);
+      const EL = pL / (g - 1) + 0.5 * rL * (uL * uL + vL * vL), ER = pR / (g - 1) + 0.5 * rR * (uR * uR + vR * vR);
+      const SL = Math.min(uL - aL, uR - aR), SR = Math.max(uL + aL, uR + aR);
+      if (SL >= 0) { F[0] = rL * uL; F[1] = rL * uL * uL + pL; F[2] = rL * uL * vL; F[3] = uL * (EL + pL); return; }
+      if (SR <= 0) { F[0] = rR * uR; F[1] = rR * uR * uR + pR; F[2] = rR * uR * vR; F[3] = uR * (ER + pR); return; }
+      const Ss = (pR - pL + rL * uL * (SL - uL) - rR * uR * (SR - uR)) / (rL * (SL - uL) - rR * (SR - uR));
+      if (Ss >= 0) { const c = rL * (SL - uL) / (SL - Ss), Es = c * (EL / rL + (Ss - uL) * (Ss + pL / (rL * (SL - uL))));
+        F[0] = rL * uL + SL * (c - rL); F[1] = rL * uL * uL + pL + SL * (c * Ss - rL * uL); F[2] = rL * uL * vL + SL * (c * vL - rL * vL); F[3] = uL * (EL + pL) + SL * (Es - EL); }
+      else { const c = rR * (SR - uR) / (SR - Ss), Es = c * (ER / rR + (Ss - uR) * (Ss + pR / (rR * (SR - uR))));
+        F[0] = rR * uR + SR * (c - rR); F[1] = rR * uR * uR + pR + SR * (c * Ss - rR * uR); F[2] = rR * uR * vR + SR * (c * vR - rR * vR); F[3] = uR * (ER + pR) + SR * (Es - ER); }
+    }
+    function rhs() {
+      prim(); bcs(); dr.fill(0); du.fill(0); dv.fill(0); dE.fill(0);
+      // x faces
+      for (let j = 0; j < ny; j++) for (let i = -1; i < nx; i++) {
+        const kL = id(i, j), kR = id(i + 1, j); if (solid[kL] && solid[kR]) continue;
+        const kLL = kL - 1, kRR = kR + 1;
+        const rL = Math.max(Wr[kL] + lim(Wr, kLL, kL, kR), 1e-9), uL = Wu[kL] + lim(Wu, kLL, kL, kR), vL = Wv[kL] + lim(Wv, kLL, kL, kR), pL = Math.max(Wp[kL] + lim(Wp, kLL, kL, kR), 1e-6);
+        const rR = Math.max(Wr[kR] - lim(Wr, kL, kR, kRR), 1e-9), uR = Wu[kR] - lim(Wu, kL, kR, kRR), vR = Wv[kR] - lim(Wv, kL, kR, kRR), pR = Math.max(Wp[kR] - lim(Wp, kL, kR, kRR), 1e-6);
+        hllc(rL, uL, vL, pL, rR, uR, vR, pR);
+        dr[kL] -= F[0] / dx; du[kL] -= F[1] / dx; dv[kL] -= F[2] / dx; dE[kL] -= F[3] / dx;
+        dr[kR] += F[0] / dx; du[kR] += F[1] / dx; dv[kR] += F[2] / dx; dE[kR] += F[3] / dx;
+      }
+      // y faces (rotate: normal = v, tangential = u)
+      for (let j = -1; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const kL = id(i, j), kR = id(i, j + 1); if (solid[kL] && solid[kR]) continue;
+        const kLL = kL - NX, kRR = kR + NX;
+        const rL = Math.max(Wr[kL] + lim(Wr, kLL, kL, kR), 1e-9), uL = Wv[kL] + lim(Wv, kLL, kL, kR), vL = Wu[kL] + lim(Wu, kLL, kL, kR), pL = Math.max(Wp[kL] + lim(Wp, kLL, kL, kR), 1e-6);
+        const rR = Math.max(Wr[kR] - lim(Wr, kL, kR, kRR), 1e-9), uR = Wv[kR] - lim(Wv, kL, kR, kRR), vR = Wu[kR] - lim(Wu, kL, kR, kRR), pR = Math.max(Wp[kR] - lim(Wp, kL, kR, kRR), 1e-6);
+        hllc(rL, uL, vL, pL, rR, uR, vR, pR);
+        dr[kL] -= F[0] / dy; dv[kL] -= F[1] / dy; du[kL] -= F[2] / dy; dE[kL] -= F[3] / dy;
+        dr[kR] += F[0] / dy; dv[kR] += F[1] / dy; du[kR] += F[2] / dy; dE[kR] += F[3] / dy;
+      }
+    }
+    S.dtMax = function () {
+      let s = 1e-12;
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = id(i, j); if (solid[k]) continue; const R = r[k], u = mu[k] / R, v = mv[k] / R, p = (g - 1) * (E[k] - 0.5 * R * (u * u + v * v)), a = Math.sqrt(g * Math.max(p, 1e-6) / R); s = Math.max(s, (Math.abs(u) + a) / dx + (Math.abs(v) + a) / dy); }
+      return S.cfl / s;
+    };
+    function update(dt, second) {
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const k = id(i, j); if (solid[k]) continue;
+        if (!second) { r[k] += dt * dr[k]; mu[k] += dt * du[k]; mv[k] += dt * dv[k]; E[k] += dt * dE[k]; }
+        else { r[k] = 0.5 * (R0[k] + r[k] + dt * dr[k]); mu[k] = 0.5 * (MU0[k] + mu[k] + dt * du[k]); mv[k] = 0.5 * (MV0[k] + mv[k] + dt * dv[k]); E[k] = 0.5 * (E0[k] + E[k] + dt * dE[k]); }
+        if (!(r[k] > 1e-6)) r[k] = 1e-6;
+        const kin = 0.5 * (mu[k] * mu[k] + mv[k] * mv[k]) / r[k]; if (E[k] < kin + 1e-6 / (g - 1)) E[k] = kin + 1e-6 / (g - 1);
+      }
+    }
+    S.step = function () {
+      const dt = S.dtMax(); R0.set(r); MU0.set(mu); MV0.set(mv); E0.set(E);
+      rhs(); update(dt, false); rhs(); update(dt, true); S.t += dt; return dt;
+    };
+    S.prim = function (i, j) { const k = id(i, j), R = r[k], u = mu[k] / R, v = mv[k] / R, p = (g - 1) * (E[k] - 0.5 * R * (u * u + v * v)); return { r: R, u, v, p, a: Math.sqrt(g * Math.max(p, 1e-9) / R), solid: solid[k] }; };
+    S.at = function (x, y) { const i = Math.max(0, Math.min(nx - 1, Math.floor((x - x0) / dx))), j = Math.max(0, Math.min(ny - 1, Math.floor((y - y0) / dy))); return S.prim(i, j); };
+    buildBodies();
+    return S;
+  }
+  return { make, sdPoly };
+})();
+if (typeof module !== 'undefined') module.exports = GDSim2D;
+</script>
+<script>/* GD-UI: small canvas helpers shared by the Gas Dynamics simulation widgets. */
+const GDUI = (function () {
+  const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+  const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color || '#888'; };
+  const f = (x, d = 1) => Number.isFinite(x) ? (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+  function canvas(el) { // returns {c, W, H} sized to the element, HiDPI aware
+    let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+    const W = el.clientWidth, H = el.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c, x, W, H, d };
+  }
+  function ticks(a, b, n) {
+    const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const m = [1, 2, 2.5, 5, 10].map(x => x * st).find(x => (b - a) / x <= n) || st * 10;
+    const t = []; for (let v = Math.ceil(a / m - 1e-9) * m; v <= b + 1e-9; v += m) t.push(+v.toFixed(10)); return t;
+  }
+  function frame(g, P, xd, yd, xl, yl) { // draws axes; returns scalers
+    const { x, W, H } = g; const xs = v => P.l + (v - xd[0]) / (xd[1] - xd[0]) * (W - P.l - P.r), ys = v => H - P.b - (v - yd[0]) / (yd[1] - yd[0]) * (H - P.t - P.b);
+    x.clearRect(0, 0, W, H); x.font = '13px Inter,system-ui,sans-serif'; x.lineWidth = 1;
+    const ink = css('--mute'), ln = css('--line'); x.strokeStyle = ln; x.fillStyle = ink;
+    const nar = W < 520;
+    x.textAlign = 'center'; for (const t of ticks(xd[0], xd[1], nar ? 4 : 7)) { x.beginPath(); x.moveTo(xs(t), P.t); x.lineTo(xs(t), H - P.b); x.stroke(); x.fillText(String(t), xs(t), H - P.b + 17); }
+    x.textAlign = 'right'; for (const t of ticks(yd[0], yd[1], nar ? 4 : 6)) { x.beginPath(); x.moveTo(P.l, ys(t)); x.lineTo(W - P.r, ys(t)); x.stroke(); x.fillText(String(t), P.l - 7, ys(t) + 4); }
+    x.textAlign = 'center'; x.font = '14px Inter,system-ui,sans-serif'; x.fillText(xl, (P.l + W - P.r) / 2, H - 5);
+    x.save(); x.translate(14, (P.t + H - P.b) / 2); x.rotate(-Math.PI / 2); x.fillText(yl, 0, 0); x.restore();
+    return { xs, ys };
+  }
+  function line(g, pts, col, w, dash) { const x = g.x; x.save(); x.strokeStyle = col; x.lineWidth = w || 2; x.setLineDash(dash || []); x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); x.restore(); }
+  function label(g, s, X, Y, col, align, bold) { const x = g.x; x.save(); x.fillStyle = col; x.font = (bold ? '700 ' : '') + '13px Inter,system-ui,sans-serif'; x.textAlign = align || 'left'; x.fillText(s, X, Y); x.restore(); }
+  // perceptual-ish sequential map (dark blue -> teal -> yellow) for temperature, and grey schlieren
+  function heat(t) { t = Math.max(0, Math.min(1, t)); const s = [[19, 35, 58], [31, 95, 168], [46, 139, 122], [231, 186, 82], [184, 98, 26]]; const k = t * (s.length - 1), i = Math.min(s.length - 2, Math.floor(k)), u = k - i; return s[i].map((a, j) => Math.round(a + (s[i + 1][j] - a) * u)); }
+  return { css, f, canvas, ticks, frame, line, label, heat };
+})();
+</script>
+<script>/* GD-UI2D: drawing and running helpers for the 2D simulation widgets. */
+const GDView2D = (function () {
+  function create(host, opts) {
+    const V = { host, sim: null, view: 'schlieren', parts: [], overlay: null, running: false, last: 0, budget: 14, onFrame: null, passTime: 1 };
+    const off = document.createElement('canvas'); let img = null;
+    V.attach = function (sim) { V.sim = sim; off.width = sim.nx; off.height = sim.ny; img = off.getContext('2d').createImageData(sim.nx, sim.ny); V.parts = []; };
+    function field() {
+      const s = V.sim, N = s.nx * s.ny, val = new Float32Array(N); let lo = 1e30, hi = -1e30;
+      for (let j = 0; j < s.ny; j++) for (let i = 0; i < s.nx; i++) {
+        const k = s.id(i, j); let v;
+        if (V.view === 'schlieren') { const kx1 = s.id(Math.min(s.nx - 1, i + 1), j), kx0 = s.id(Math.max(0, i - 1), j), ky1 = s.id(i, Math.min(s.ny - 1, j + 1)), ky0 = s.id(i, Math.max(0, j - 1));
+          const gx = (s.r[kx1] - s.r[kx0]) / (2 * s.dx), gy = (s.r[ky1] - s.r[ky0]) / (2 * s.dy); v = Math.hypot(gx, gy) / s.r[k]; }
+        else { const q = s.prim(i, j); v = V.view === 'p' ? q.p : Math.hypot(q.u, q.v) / q.a; }
+        val[j * s.nx + i] = v; if (!s.solid[k]) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      }
+      return { val, lo, hi };
+    }
+    V.range = null;
+    V.draw = function () {
+      const s = V.sim; if (!s) return; const G = GDUI.canvas(host), x = G.x, W = G.W, H = G.H;
+      const sc = Math.min(W / (s.x1 - s.x0), H / (s.y1 - s.y0)), ox = (W - sc * (s.x1 - s.x0)) / 2, oy = (H - sc * (s.y1 - s.y0)) / 2;
+      V.X = X => ox + (X - s.x0) * sc; V.Y = Y => H - oy - (Y - s.y0) * sc; V.sc = sc;
+      const F = field(), d = img.data; let lo = F.lo, hi = F.hi; if (V.range) { lo = V.range[0]; hi = V.range[1]; }
+      const sref = V.view === 'schlieren' ? Math.max(hi * 0.18, 1e-9) : 0;
+      for (let j = 0; j < s.ny; j++) for (let i = 0; i < s.nx; i++) {
+        const v = F.val[j * s.nx + i], k = s.id(i, j), q = ((s.ny - 1 - j) * s.nx + i) * 4;
+        if (s.solid[k]) { d[q] = 90; d[q + 1] = 98; d[q + 2] = 110; d[q + 3] = 255; continue; }
+        if (V.view === 'schlieren') { const c = 245 * Math.exp(-v / sref); d[q] = c; d[q + 1] = c; d[q + 2] = c * 0.97 + 6; d[q + 3] = 255; }
+        else { const c = GDUI.heat((v - lo) / ((hi - lo) || 1)); d[q] = c[0]; d[q + 1] = c[1]; d[q + 2] = c[2]; d[q + 3] = 255; }
+      }
+      off.getContext('2d').putImageData(img, 0, 0);
+      x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.drawImage(off, V.X(s.x0), V.Y(s.y1), sc * (s.x1 - s.x0), sc * (s.y1 - s.y0));
+      for (const b of s.bodies) { x.fillStyle = '#5A6270'; x.strokeStyle = GDUI.css('--ink'); x.lineWidth = 2; x.beginPath(); b.forEach((p, i) => i ? x.lineTo(V.X(p[0]), V.Y(p[1])) : x.moveTo(V.X(p[0]), V.Y(p[1]))); x.closePath(); x.save(); x.beginPath(); x.rect(V.X(s.x0), V.Y(s.y1), sc * (s.x1 - s.x0), sc * (s.y1 - s.y0)); x.clip(); x.beginPath(); b.forEach((p, i) => i ? x.lineTo(V.X(p[0]), V.Y(p[1])) : x.moveTo(V.X(p[0]), V.Y(p[1]))); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+      for (const p of V.parts) { x.fillStyle = '#F0A35A'; x.beginPath(); x.arc(V.X(p.x), V.Y(p.y), 2.2, 0, 7); x.fill(); }
+      if (V.overlay) V.overlay(G, V);
+      x.strokeStyle = GDUI.css('--line'); x.lineWidth = 1; x.strokeRect(V.X(s.x0), V.Y(s.y1), sc * (s.x1 - s.x0), sc * (s.y1 - s.y0));
+      return { lo, hi };
+    };
+    V.advect = function (dt) {
+      const s = V.sim; for (const p of V.parts) { const q = s.at(p.x, p.y); if (q.solid) { p.dead = true; continue; } p.x += q.u * dt; p.y += q.v * dt; }
+      V.parts = V.parts.filter(p => !p.dead && p.x < s.x1 && p.x > s.x0 && p.y > s.y0 && p.y < s.y1);
+    };
+    V.seed = function (n, xs) { const s = V.sim; for (let k = 0; k < n; k++) { const y = s.y0 + (s.y1 - s.y0) * Math.random(); const q = s.at(xs, y); if (!q.solid) V.parts.push({ x: xs, y }); } };
+    V.tick = function (now) {
+      if (!V.running) { V.last = 0; return; }
+      const t0 = performance.now(); let n = 0;
+      while (performance.now() - t0 < V.budget && n < 40) { const dt = V.sim.step(); V.advect(dt); n++; }
+      if (V.seedRate) V.seed(V.seedRate, V.sim.x0 + 0.002);
+      V.draw(); if (V.onFrame) V.onFrame(); requestAnimationFrame(V.tick);
+    };
+    V.start = function () { if (!V.running) { V.running = true; requestAnimationFrame(V.tick); } };
+    V.stop = function () { V.running = false; };
+    return V;
+  }
+  return { create };
+})();
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),{css,f}=GDUI,g=1.4,D=Math.PI/180;
+const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b);});
+// ---- oblique-shock theory
+const thOf=(M,b)=>Math.atan(2/Math.tan(b)*(M*M*Math.sin(b)**2-1)/(M*M*(g+Math.cos(2*b))+2));
+function bmax(M){let lo=Math.asin(1/M),hi=Math.PI/2;for(let i=0;i<80;i++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3;if(thOf(M,m1)<thOf(M,m2))lo=m1;else hi=m2;}return (lo+hi)/2;}
+function beta(M,th){const bm=bmax(M);if(th>thOf(M,bm))return null;if(th<=1e-9)return Math.asin(1/M);let lo=Math.asin(1/M),hi=bm;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(thOf(M,m)<th)lo=m;else hi=m;}return (lo+hi)/2;}
+function ns(Mn){const p=1+2*g/(g+1)*(Mn*Mn-1),M2=Math.sqrt((1+(g-1)/2*Mn*Mn)/(g*Mn*Mn-(g-1)/2)),a=(g+1)*Mn*Mn/((g-1)*Mn*Mn+2),b=(g+1)/(2*g*Mn*Mn-(g-1));return {p,M2,p0:Math.pow(a,g/(g-1))*Math.pow(b,1/(g-1))};}
+function obl(M,th){const b=beta(M,th);if(b===null)return null;const n=ns(M*Math.sin(b));return {b,p:n.p,p0:n.p0,M2:n.M2/Math.sin(b-th)};}
+const P0=M=>Math.pow(1+(g-1)/2*M*M,g/(g-1));
+// ---- scenes
+let scene='wedge',nxG=130,V=GDView2D.create($('s2')),sim=null,cfg={},th2=8;
+seg('sscene',b=>{scene=b.dataset.s;$('th2k').hidden=scene!=='intake';restart();});
+seg('sview',b=>{V.view=b.dataset.v;V.draw();});seg('sgrid',b=>{nxG=+b.dataset.n;restart();});
+$('th2').addEventListener('input',()=>{th2=+$('th2').value;$('th2o').textContent=f(th2,1)+'°';restart();});$('th2o').textContent='8.0°';
+function build(){
+  const M=+$('M').value,th=+$('th').value*D,t=Math.tan(th);
+  if(scene==='wedge'){const xt=0.3,xs=0.75,h=(xs-xt)*t,Lx=1.4,Ly=Math.max(0.7,h+0.45);
+    return {M,th,Lx,Ly,bodies:[[[xt,-1],[xt,0],[xs,h],[Lx+0.2,h],[Lx+0.2,-1]]],bc:{left:'in',right:'out',top:'out',bottom:'wall'},xt,xs,h};}
+  if(scene==='refl'){const b=beta(M,th),xr=0.72,x0=0.12,xs=0.67,Lx=1.3,H=b?Math.max(0.25,(xr-x0)*Math.tan(b)):0.45,h=(xs-x0)*t;
+    return {M,th,Lx,Ly:H,bodies:[[[x0,-1],[x0,0],[xs,h],[Lx+0.3,h],[Lx+0.3,-1]]],bc:{left:'in',right:'out',top:'wall',bottom:'wall'},x0,xs,h,H,b};}
+  const t2=Math.tan(th+th2*D),x1=0.2,x2=0.55,h2=(x2-x1)*t,Lx=1.4,Ly=0.8;
+  return {M,th,th2:th2*D,Lx,Ly,bodies:[[[x1,-1],[x1,0],[x2,h2],[Lx+0.3,h2+(Lx+0.3-x2)*t2],[Lx+0.3,-1]]],bc:{left:'in',right:'out',top:'out',bottom:'wall'},x1,x2,h2};
+}
+function restart(){
+  V.stop();$('sgo').textContent='Run ▶';cfg=build();
+  const inflow={r:1.4,u:cfg.M,v:0,p:1},nx=nxG,ny=Math.max(28,Math.round(nxG*cfg.Ly/cfg.Lx));
+  sim=GDSim2D.make({nx,ny,x0:0,x1:cfg.Lx,y0:0,y1:cfg.Ly,bodies:cfg.bodies,inflow,bc:cfg.bc,cfl:0.6});sim.set(()=>inflow);
+  V.attach(sim);V.seedRate=1;V.overlay=overlay;V.onFrame=readouts;V.range=null;V.draw();readouts();
+}
+function overlay(G,V){const x=G.x;x.save();x.setLineDash([7,5]);x.lineWidth=2;x.strokeStyle=GDUI.css('--orange');
+  if(scene==='wedge'){const o=obl(cfg.M,cfg.th);if(o){const L=0.9;x.beginPath();x.moveTo(V.X(cfg.xt),V.Y(0));x.lineTo(V.X(cfg.xt+L*Math.cos(o.b)),V.Y(L*Math.sin(o.b)));x.stroke();}}
+  if(scene==='refl'&&cfg.b){x.beginPath();x.moveTo(V.X(cfg.x0),V.Y(0));x.lineTo(V.X(cfg.x0+cfg.H/Math.tan(cfg.b)),V.Y(cfg.H));x.stroke();
+    const o=obl(cfg.M,cfg.th),b2=o?beta(o.M2,cfg.th):null;if(b2){const xr=cfg.x0+cfg.H/Math.tan(cfg.b),a=b2-cfg.th;x.beginPath();x.moveTo(V.X(xr),V.Y(cfg.H));x.lineTo(V.X(xr+cfg.H/Math.tan(a)),V.Y(0));x.stroke();}}
+  if(scene==='intake'){const o1=obl(cfg.M,cfg.th);if(o1){x.beginPath();x.moveTo(V.X(cfg.x1),V.Y(0));x.lineTo(V.X(cfg.x1+cfg.Ly/Math.tan(o1.b)),V.Y(cfg.Ly));x.stroke();
+    const o2=obl(o1.M2,cfg.th2);if(o2){const a=o2.b+cfg.th;x.beginPath();x.moveTo(V.X(cfg.x2),V.Y(cfg.h2));x.lineTo(V.X(cfg.x2+(cfg.Ly-cfg.h2)/Math.tan(a)),V.Y(cfg.Ly));x.stroke();}}}
+  x.restore();}
+function shockAngle(){ // fit the shock from the wedge tip using the pressure midway through the jump
+  const o=obl(cfg.M,cfg.th);if(!o)return null;const pm=1+(o.p-1)/2,pts=[];
+  for(let X=cfg.xt+0.1;X<cfg.xs-0.02;X+=0.03){let yS=null;for(let j=sim.ny-1;j>=0;j--){const q=sim.at(X,sim.yc(j));if(q.solid)break;if(q.p>pm){yS=sim.yc(j)+sim.dy/2;break;}}if(yS!==null)pts.push([X-cfg.xt,yS]);}
+  if(pts.length<3)return null;let sxy=0,sxx=0;for(const p of pts){sxy+=p[0]*p[1];sxx+=p[0]*p[0];}return Math.atan(sxy/sxx);}
+function flowState(x,y){const q=sim.at(x,y),M=Math.hypot(q.u,q.v)/q.a;return {p:q.p,M,p0:q.p*P0(M)/P0(cfg.M)};}
+function readouts(){
+  const Rd=(c,v,l)=>`<div class="read ${c}"><b>${v}</b><span>${l}</span></div>`;let h='',msg='',cls='mid';
+  $('sclk').textContent='flow time '+f(sim.t*cfg.M/cfg.Lx,1)+' passes';
+  $('slegend').innerHTML=(V.view==='schlieren'?'<span>Dark: sharp density change (shocks, fans, slip lines)</span>':'<span>Colour: '+(V.view==='p'?'pressure':'Mach number')+', blue low, orange high</span>')+'<span><i style="background:var(--orange)"></i>Theory shock lines</span><span>Grey: solid wall</span>';
+  if(scene==='wedge'){const o=obl(cfg.M,cfg.th),bS=shockAngle(),st=flowState(cfg.xt+0.6*(cfg.xs-cfg.xt),0.6*(cfg.xs-cfg.xt)*Math.tan(cfg.th)+0.04);
+    h=Rd('sim',bS!==null?f(bS/D,1)+'°':'—','Shock angle β (simulation)')+Rd('sim',f(st.p,3),'Wall pressure p₂/p₁ (simulation)')+Rd('sim',f(st.M,2),'M₂ on the ramp (simulation)')+Rd('sim',f(st.p0,3),'p₀₂/p₀₁ (simulation)');
+    if(o){h+=Rd('',f(o.b/D,1)+'°','Theory: β')+Rd('',f(o.p,3),'Theory: p₂/p₁')+Rd('',f(o.M2,2),'Theory: M₂')+Rd('',f(o.p0,3),'Theory: p₀₂/p₀₁');cls='ok';msg='Attached shock. When the flow time passes about 2, the simulation and theory should agree to a degree or two; the shoulder at the end of the ramp sends out an expansion fan that bends the shock further out.';}
+    else{h+=Rd('','detached','Theory: no attached shock')+Rd('',f(thOf(cfg.M,bmax(cfg.M))/D,1)+'°','θ_max at this Mach')+Rd('','—','')+Rd('','—','');cls='bad';msg='θ is above θ_max, so no attached shock exists. Watch the bow shock stand off ahead of the wedge, curved, with subsonic flow behind its middle.';}}
+  if(scene==='refl'){const o=obl(cfg.M,cfg.th),b2=o?beta(o.M2,cfg.th):null,o2=b2?obl(o.M2,cfg.th):null,xr=cfg.x0+cfg.H/Math.tan(cfg.b||1);
+    const st=flowState(Math.min(cfg.Lx-0.05,xr+0.1),cfg.H-0.025);
+    h=Rd('sim',f(st.p,2),'p₃/p₁ just behind the reflection, at the upper wall (simulation)')+Rd('sim',f(st.M,2),'M₃ (simulation)')+Rd('',o2?f(o.p*o2.p,2):'—','Theory: p₃/p₁ (regular reflection)')+Rd('',o2?f(o2.M2,2):'—','Theory: M₃');
+    if(o2){cls='ok';msg='Regular reflection: the reflected shock turns the flow back parallel to the upper wall. It meets slower flow, so its angle to the wall differs from the incident shock’s.';}
+    else{cls='bad';msg='Behind the incident shock the flow (M₂ = '+(o?f(o.M2,2):'—')+') cannot turn back '+f(cfg.th/D,1)+'°: regular reflection is impossible. Look for a short, nearly normal Mach stem at the upper wall, with a slip line trailing from the triple point.';}}
+  if(scene==='intake'){const o1=obl(cfg.M,cfg.th),o2=o1?obl(o1.M2,cfg.th2):null,xs=cfg.x2+0.35,st=flowState(xs,cfg.h2+(xs-cfg.x2)*Math.tan(cfg.th+cfg.th2)+0.03);
+    const nT=o2?ns(o2.M2):null;
+    h=Rd('sim',f(st.M,2),'Mach after two ramps (simulation)')+Rd('sim',f(st.p0,3),'p₀ kept by the ramps (simulation)')+Rd('',o2?f(o2.M2,2):'—','Theory: Mach after two ramps')+Rd('',o2?f(o1.p0*o2.p0,3):'—','Theory: p₀ kept by the ramps');
+    h+=Rd('',o2&&o2.M2>1?f(o1.p0*o2.p0*nT.p0,3):'—','Theory: recovery with terminal normal shock')+Rd('',f(ns(cfg.M).p0,3),'Pitot intake (one normal shock)')+Rd('',o1&&o2?f(cfg.M*Math.sin(o1.b),2)+' / '+f(o1.M2*Math.sin(o2.b),2)+' / '+f(o2.M2,2):'—','Normal Mach numbers: shock 1 / 2 / terminal')+Rd('','','');
+    cls=o2?'ok':'bad';msg=o2?'Two weak shocks instead of one strong one. Studio D: the best design makes the three normal Mach numbers nearly equal.':'The second ramp turns the flow more than its Mach number allows: its shock detaches.';}
+  $('sreads').innerHTML=h;const v=$('sverdict');v.className='verdict '+cls;v.textContent=sim.t===0?'Press Run. The grid starts filled with the free stream.':msg;
+}
+$('sgo').addEventListener('click',()=>{if(V.running){V.stop();$('sgo').textContent='Run ▶';}else{V.start();$('sgo').textContent='Pause ❚❚';}});
+$('srs').addEventListener('click',()=>{restart();V.start();$('sgo').textContent='Pause ❚❚';});
+let tmr=null;const later=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{const was=V.running;restart();if(was){V.start();$('sgo').textContent='Pause ❚❚';}},250);};
+['M','th'].forEach(i=>$(i).addEventListener('input',later));
+$('pre').addEventListener('click',()=>{setTimeout(()=>{if($('refl').checked&&scene!=='refl'){$('sscene').querySelectorAll('button')[1].click();}else later();},0);});
+$('stry').innerHTML=['Mach 2, 10° wedge. Run until the flow time passes 2. Compare the simulated β and p₂/p₁ with theory. Switch to Coarse: what changes, and what does not?','Raise θ above θ_max (try Mach 1.5, 15°). Run again and watch the shock detach and stand off as a curved bow shock.','Reflection from a wall at Mach 2.5, 10°: compare p₃/p₁. Then Mach 1.8, 12°: find the Mach stem. Two-ramp intake at Mach 2.5: try 13° + 16°, then 8° + 8°.'].map((t,i)=>`<div><p class="step">Try ${i+1}</p><p style="margin:4px 0 0">${t}</p></div>`).join('');
+new ResizeObserver(()=>V.draw()).observe($('s2'));
+restart();
+}
+</script>
+
+</body></html>

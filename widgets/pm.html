@@ -65,7 +65,36 @@ svg text{font-family:Inter,sans-serif}
 <p class="note" style="margin:0">Air, γ = 1.4. t/c = 0 is a flat plate. Linear theory: Ackeret.</p>
 </div>
 <div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
-</div></div></main>
+</div></div></main><section class="band" style="padding-top:0"><div class="wrap">
+<div class="card" id="simcard">
+<p class="step">Live simulation</p>
+<h2>Watch it happen: the flow computed on a grid</h2>
+<p class="note" style="margin:6px 0 0">Your device solves the two-dimensional flow equations around the shape, starting from the free stream at the Mach number set above. The expansion fans and shocks form by themselves. Dashed orange lines are where the theory puts the waves; the readouts put the simulation beside the theory.</p>
+<div class="bar"><div class="seg" id="sscene"><button type="button" data-s="corner" aria-pressed="true">Convex corner</button><button type="button" data-s="foil" aria-pressed="false">Airfoil</button><button type="button" data-s="jet" aria-pressed="false">Jet from a nozzle: shock diamonds</button><button type="button" data-s="moc" aria-pressed="false">Design a nozzle (wave cancellation)</button></div></div>
+<div class="knob" id="prk" hidden><label for="pr"><span>Jet exit pressure / room pressure, p<sub>e</sub>/p<sub>a</sub></span> <output id="pro"></output></label><input id="pr" type="range" min="0.5" max="3" step="0.05" value="1.6"></div>
+<div id="mock" hidden><div class="knob"><label for="nw"><span>Number of expansion waves from the corner, n</span> <output id="nwo"></output></label><input id="nw" type="range" min="2" max="30" step="1" value="8"></div>
+<div class="bar"><span>Wall shape:</span><div class="seg" id="swall"><button type="button" data-w="moc" aria-pressed="true">Designed contour (cancels every wave)</button><button type="button" data-w="cone" aria-pressed="false">Straight wall, same length and exit</button></div></div></div>
+<div class="fig s2" id="s2"></div>
+<div class="bar"><button type="button" class="go" id="sgo">Run ▶</button><button type="button" id="srs">Restart</button>
+<div class="seg" id="sview"><button type="button" data-v="schlieren" aria-pressed="true">Schlieren</button><button type="button" data-v="p" aria-pressed="false">Pressure</button><button type="button" data-v="M" aria-pressed="false">Mach</button></div>
+<div class="seg" id="sgrid"><button type="button" data-n="0.7" aria-pressed="false">Coarse</button><button type="button" data-n="1" aria-pressed="true">Standard</button><button type="button" data-n="1.45" aria-pressed="false">Fine</button></div>
+<span class="clock" id="sclk"></span></div>
+<div class="legend" id="slegend"></div>
+<div class="reads" id="sreads" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px"></div>
+<div id="sverdict" class="verdict" style="margin-top:12px"></div>
+<div class="tasks" style="margin-top:16px" id="stry"></div>
+</div></div></section>
+<style>
+.fig.s2{min-height:360px}
+@media(max-width:860px){.fig.s2{min-height:260px}#sreads{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.bar button.go{background:var(--blue);color:var(--panel);border-color:var(--blue);min-width:110px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font-size:14px;min-height:38px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.clock{font:700 16px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;margin-left:auto}
+.read.sim b{color:var(--teal)}
+</style>
+
+
 <section class="band" style="padding-top:0"><div class="wrap tasks">
 <div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A Mach 2 stream turns 10° away from itself around a corner. Does it speed up or slow down? Does its pressure rise or fall? Does its stagnation pressure change?</p></div>
 <div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Mach 2, 10° corner”. Read M₂, p₂/p₁ and the fan angles.</li><li>Raise θ until the flow expands to vacuum. What is that angle?</li><li>Click “Flat plate, Mach 2, 5°”. Compare c_l with linear theory.</li><li>Click “Diamond airfoil”. What does thickness do to c_d, and to c_l?</li></ol></div>
@@ -172,5 +201,370 @@ function run(){outs();
 }
 ['M','th','al','tc','mode'].forEach(i=>$(i).addEventListener('input',()=>{clearPresets();run();}));
 const ro=new ResizeObserver(()=>run());ro.observe($('cp'));
+window.__pm={turn,expand,nuF,Mnu,NUMAX,PP};
+
 }
-</script></body></html>
+</script><script>/* GD-SIM2D: two-dimensional unsteady Euler solver for the Gas Dynamics widgets.
+   Cartesian finite volume, MUSCL (minmod) on primitives, HLLC fluxes, SSP-RK2.
+   Solid bodies are polygons handled by an immersed-boundary ghost-cell method
+   (slip walls: mirrored normal velocity at the image point). Domain edges:
+   'in' (fixed state), 'out' (zero gradient), 'wall' (slip), or a function of the
+   coordinate along the edge returning one of those. Perfect gas, gamma = 1.4 by default. */
+const GDSim2D = (function () {
+  function sdPoly(px, py, P) { // signed distance (negative inside) and outward normal
+    let best = 1e30, nx = 0, ny = 0, inside = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const ax = P[j][0], ay = P[j][1], bx = P[i][0], by = P[i][1];
+      if (((ay > py) !== (by > py)) && (px < (bx - ax) * (py - ay) / (by - ay) + ax)) inside = !inside;
+      const ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey; let t = l2 ? ((px - ax) * ex + (py - ay) * ey) / l2 : 0; t = Math.max(0, Math.min(1, t));
+      const cx = ax + t * ex - px, cy = ay + t * ey - py, d = Math.hypot(cx, cy);
+      if (d < best) { best = d; nx = -cx; ny = -cy; }
+    }
+    const n = Math.hypot(nx, ny) || 1; nx /= n; ny /= n;
+    if (inside) { nx = -nx; ny = -ny; } // normal points from the body into the fluid
+    return { d: inside ? -best : best, nx, ny };
+  }
+  function make(o) {
+    const nx = o.nx, ny = o.ny, x0 = o.x0, x1 = o.x1, y0 = o.y0, y1 = o.y1, g = o.gamma || 1.4;
+    const dx = (x1 - x0) / nx, dy = (y1 - y0) / ny, G = 2, NX = nx + 2 * G, NY = ny + 2 * G, NC = NX * NY;
+    const id = (i, j) => (j + G) * NX + (i + G); // i,j interior indices (can be -2..n+1)
+    const S = { nx, ny, dx, dy, x0, y0, x1, y1, g, t: 0, cfl: o.cfl || 0.6, bodies: o.bodies || [], bc: o.bc, inflow: o.inflow };
+    const r = new Float64Array(NC), mu = new Float64Array(NC), mv = new Float64Array(NC), E = new Float64Array(NC);
+    const R0 = new Float64Array(NC), MU0 = new Float64Array(NC), MV0 = new Float64Array(NC), E0 = new Float64Array(NC);
+    const Wr = new Float64Array(NC), Wu = new Float64Array(NC), Wv = new Float64Array(NC), Wp = new Float64Array(NC);
+    const dr = new Float64Array(NC), du = new Float64Array(NC), dv = new Float64Array(NC), dE = new Float64Array(NC);
+    const solid = new Uint8Array(NC);
+    S.r = r; S.mu = mu; S.mv = mv; S.E = E; S.solid = solid; S.id = id; S.NX = NX;
+    S.xc = i => x0 + (i + 0.5) * dx; S.yc = j => y0 + (j + 0.5) * dy;
+    // ---------- immersed boundary set-up
+    const ghosts = [];
+    function buildBodies() {
+      solid.fill(0); ghosts.length = 0;
+      for (let j = -G; j < ny + G; j++) for (let i = -G; i < nx + G; i++) {
+        const X = S.xc(i), Y = S.yc(j); let best = null;
+        for (const b of S.bodies) { const s = sdPoly(X, Y, b); if (!best || s.d < best.d) best = s; }
+        if (best && best.d < 0) {
+          solid[id(i, j)] = 1;
+          if (-best.d < 2.6 * Math.max(dx, dy)) {
+            const ix = X - 2 * best.d * best.nx, iy = Y - 2 * best.d * best.ny; // image point in the fluid
+            ghosts.push({ k: id(i, j), ix, iy, nx: best.nx, ny: best.ny });
+          }
+        }
+      }
+      for (const gh of ghosts) { // bilinear stencil at the image point
+        const fi = (gh.ix - x0) / dx - 0.5, fj = (gh.iy - y0) / dy - 0.5, i0 = Math.floor(fi), j0 = Math.floor(fj), a = fi - i0, b = fj - j0;
+        const st = [], w = [];
+        for (const [di, dj, ww] of [[0, 0, (1 - a) * (1 - b)], [1, 0, a * (1 - b)], [0, 1, (1 - a) * b], [1, 1, a * b]]) {
+          const ii = Math.max(-G, Math.min(nx + G - 1, i0 + di)), jj = Math.max(-G, Math.min(ny + G - 1, j0 + dj)), k = id(ii, jj);
+          if (!solid[k] && ww > 1e-6) { st.push(k); w.push(ww); }
+        }
+        if (!st.length) { // fall back to the nearest fluid neighbour
+          let bestk = -1, bd = 1e30; const ci = Math.round(fi), cj = Math.round(fj);
+          for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) { const ii = ci + di, jj = cj + dj; if (ii < -G || jj < -G || ii >= nx + G || jj >= ny + G) continue; const k = id(ii, jj); if (!solid[k]) { const dd = di * di + dj * dj; if (dd < bd) { bd = dd; bestk = k; } } }
+          if (bestk >= 0) { st.push(bestk); w.push(1); }
+        }
+        const sw = w.reduce((s, v) => s + v, 0) || 1; gh.st = st; gh.w = w.map(v => v / sw);
+      }
+    }
+    S.setBodies = function (b) { S.bodies = b; buildBodies(); };
+    S.set = function (fn) {
+      for (let j = -G; j < ny + G; j++) for (let i = -G; i < nx + G; i++) {
+        const s = fn(S.xc(i), S.yc(j)), k = id(i, j);
+        r[k] = s.r; mu[k] = s.r * s.u; mv[k] = s.r * s.v; E[k] = s.p / (g - 1) + 0.5 * s.r * (s.u * s.u + s.v * s.v);
+      }
+      S.t = 0;
+    };
+    function prim() {
+      for (let k = 0; k < NC; k++) { const R = Math.max(r[k], 1e-9), u = mu[k] / R, v = mv[k] / R; Wr[k] = R; Wu[k] = u; Wv[k] = v; Wp[k] = Math.max((g - 1) * (E[k] - 0.5 * R * (u * u + v * v)), 1e-6); }
+    }
+    function edge(kind, kg, kin, nxn, nyn) { // fill ghost kg from interior kin; (nxn,nyn) = outward normal
+      if (kind === 'out') { Wr[kg] = Wr[kin]; Wu[kg] = Wu[kin]; Wv[kg] = Wv[kin]; Wp[kg] = Wp[kin]; return; }
+      if (kind === 'wall') { const un = Wu[kin] * nxn + Wv[kin] * nyn; Wr[kg] = Wr[kin]; Wu[kg] = Wu[kin] - 2 * un * nxn; Wv[kg] = Wv[kin] - 2 * un * nyn; Wp[kg] = Wp[kin]; return; }
+      const s = kind === 'in' ? S.inflow : kind; Wr[kg] = s.r; Wu[kg] = s.u; Wv[kg] = s.v; Wp[kg] = s.p;
+    }
+    const kindAt = (b, c) => (typeof b === 'function' ? b(c) : b);
+    function bcs() {
+      for (let j = 0; j < ny; j++) for (let q = 1; q <= G; q++) {
+        edge(kindAt(S.bc.left, S.yc(j)), id(-q, j), id(q - 1, j), -1, 0);
+        edge(kindAt(S.bc.right, S.yc(j)), id(nx - 1 + q, j), id(nx - q, j), 1, 0);
+      }
+      for (let i = -G; i < nx + G; i++) for (let q = 1; q <= G; q++) {
+        const ii = Math.max(0, Math.min(nx - 1, i));
+        edge(kindAt(S.bc.bottom, S.xc(ii)), id(i, -q), id(i, q - 1), 0, -1);
+        edge(kindAt(S.bc.top, S.xc(ii)), id(i, ny - 1 + q), id(i, ny - q), 0, 1);
+      }
+      for (const gh of ghosts) {
+        let R = 0, u = 0, v = 0, p = 0; for (let m = 0; m < gh.st.length; m++) { const k = gh.st[m], w = gh.w[m]; R += w * Wr[k]; u += w * Wu[k]; v += w * Wv[k]; p += w * Wp[k]; }
+        const un = u * gh.nx + v * gh.ny; Wr[gh.k] = R; Wp[gh.k] = p; Wu[gh.k] = u - 2 * un * gh.nx; Wv[gh.k] = v - 2 * un * gh.ny;
+      }
+    }
+    const mm = (a, b) => (a * b <= 0 ? 0 : (Math.abs(a) < Math.abs(b) ? a : b));
+    const lim = (A, a, b, c) => 0.5 * mm(A[b] - A[a], A[c] - A[b]);
+    const F = new Float64Array(4);
+    function hllc(rL, uL, vL, pL, rR, uR, vR, pR) { // normal velocity u, tangential v
+      const aL = Math.sqrt(g * pL / rL), aR = Math.sqrt(g * pR / rR);
+      const EL = pL / (g - 1) + 0.5 * rL * (uL * uL + vL * vL), ER = pR / (g - 1) + 0.5 * rR * (uR * uR + vR * vR);
+      const SL = Math.min(uL - aL, uR - aR), SR = Math.max(uL + aL, uR + aR);
+      if (SL >= 0) { F[0] = rL * uL; F[1] = rL * uL * uL + pL; F[2] = rL * uL * vL; F[3] = uL * (EL + pL); return; }
+      if (SR <= 0) { F[0] = rR * uR; F[1] = rR * uR * uR + pR; F[2] = rR * uR * vR; F[3] = uR * (ER + pR); return; }
+      const Ss = (pR - pL + rL * uL * (SL - uL) - rR * uR * (SR - uR)) / (rL * (SL - uL) - rR * (SR - uR));
+      if (Ss >= 0) { const c = rL * (SL - uL) / (SL - Ss), Es = c * (EL / rL + (Ss - uL) * (Ss + pL / (rL * (SL - uL))));
+        F[0] = rL * uL + SL * (c - rL); F[1] = rL * uL * uL + pL + SL * (c * Ss - rL * uL); F[2] = rL * uL * vL + SL * (c * vL - rL * vL); F[3] = uL * (EL + pL) + SL * (Es - EL); }
+      else { const c = rR * (SR - uR) / (SR - Ss), Es = c * (ER / rR + (Ss - uR) * (Ss + pR / (rR * (SR - uR))));
+        F[0] = rR * uR + SR * (c - rR); F[1] = rR * uR * uR + pR + SR * (c * Ss - rR * uR); F[2] = rR * uR * vR + SR * (c * vR - rR * vR); F[3] = uR * (ER + pR) + SR * (Es - ER); }
+    }
+    function rhs() {
+      prim(); bcs(); dr.fill(0); du.fill(0); dv.fill(0); dE.fill(0);
+      // x faces
+      for (let j = 0; j < ny; j++) for (let i = -1; i < nx; i++) {
+        const kL = id(i, j), kR = id(i + 1, j); if (solid[kL] && solid[kR]) continue;
+        const kLL = kL - 1, kRR = kR + 1;
+        const rL = Math.max(Wr[kL] + lim(Wr, kLL, kL, kR), 1e-9), uL = Wu[kL] + lim(Wu, kLL, kL, kR), vL = Wv[kL] + lim(Wv, kLL, kL, kR), pL = Math.max(Wp[kL] + lim(Wp, kLL, kL, kR), 1e-6);
+        const rR = Math.max(Wr[kR] - lim(Wr, kL, kR, kRR), 1e-9), uR = Wu[kR] - lim(Wu, kL, kR, kRR), vR = Wv[kR] - lim(Wv, kL, kR, kRR), pR = Math.max(Wp[kR] - lim(Wp, kL, kR, kRR), 1e-6);
+        hllc(rL, uL, vL, pL, rR, uR, vR, pR);
+        dr[kL] -= F[0] / dx; du[kL] -= F[1] / dx; dv[kL] -= F[2] / dx; dE[kL] -= F[3] / dx;
+        dr[kR] += F[0] / dx; du[kR] += F[1] / dx; dv[kR] += F[2] / dx; dE[kR] += F[3] / dx;
+      }
+      // y faces (rotate: normal = v, tangential = u)
+      for (let j = -1; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const kL = id(i, j), kR = id(i, j + 1); if (solid[kL] && solid[kR]) continue;
+        const kLL = kL - NX, kRR = kR + NX;
+        const rL = Math.max(Wr[kL] + lim(Wr, kLL, kL, kR), 1e-9), uL = Wv[kL] + lim(Wv, kLL, kL, kR), vL = Wu[kL] + lim(Wu, kLL, kL, kR), pL = Math.max(Wp[kL] + lim(Wp, kLL, kL, kR), 1e-6);
+        const rR = Math.max(Wr[kR] - lim(Wr, kL, kR, kRR), 1e-9), uR = Wv[kR] - lim(Wv, kL, kR, kRR), vR = Wu[kR] - lim(Wu, kL, kR, kRR), pR = Math.max(Wp[kR] - lim(Wp, kL, kR, kRR), 1e-6);
+        hllc(rL, uL, vL, pL, rR, uR, vR, pR);
+        dr[kL] -= F[0] / dy; dv[kL] -= F[1] / dy; du[kL] -= F[2] / dy; dE[kL] -= F[3] / dy;
+        dr[kR] += F[0] / dy; dv[kR] += F[1] / dy; du[kR] += F[2] / dy; dE[kR] += F[3] / dy;
+      }
+    }
+    S.dtMax = function () {
+      let s = 1e-12;
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const k = id(i, j); if (solid[k]) continue; const R = r[k], u = mu[k] / R, v = mv[k] / R, p = (g - 1) * (E[k] - 0.5 * R * (u * u + v * v)), a = Math.sqrt(g * Math.max(p, 1e-6) / R); s = Math.max(s, (Math.abs(u) + a) / dx + (Math.abs(v) + a) / dy); }
+      return S.cfl / s;
+    };
+    function update(dt, second) {
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const k = id(i, j); if (solid[k]) continue;
+        if (!second) { r[k] += dt * dr[k]; mu[k] += dt * du[k]; mv[k] += dt * dv[k]; E[k] += dt * dE[k]; }
+        else { r[k] = 0.5 * (R0[k] + r[k] + dt * dr[k]); mu[k] = 0.5 * (MU0[k] + mu[k] + dt * du[k]); mv[k] = 0.5 * (MV0[k] + mv[k] + dt * dv[k]); E[k] = 0.5 * (E0[k] + E[k] + dt * dE[k]); }
+        if (!(r[k] > 1e-6)) r[k] = 1e-6;
+        const kin = 0.5 * (mu[k] * mu[k] + mv[k] * mv[k]) / r[k]; if (E[k] < kin + 1e-6 / (g - 1)) E[k] = kin + 1e-6 / (g - 1);
+      }
+    }
+    S.step = function () {
+      const dt = S.dtMax(); R0.set(r); MU0.set(mu); MV0.set(mv); E0.set(E);
+      rhs(); update(dt, false); rhs(); update(dt, true); S.t += dt; return dt;
+    };
+    S.prim = function (i, j) { const k = id(i, j), R = r[k], u = mu[k] / R, v = mv[k] / R, p = (g - 1) * (E[k] - 0.5 * R * (u * u + v * v)); return { r: R, u, v, p, a: Math.sqrt(g * Math.max(p, 1e-9) / R), solid: solid[k] }; };
+    S.at = function (x, y) { const i = Math.max(0, Math.min(nx - 1, Math.floor((x - x0) / dx))), j = Math.max(0, Math.min(ny - 1, Math.floor((y - y0) / dy))); return S.prim(i, j); };
+    buildBodies();
+    return S;
+  }
+  return { make, sdPoly };
+})();
+if (typeof module !== 'undefined') module.exports = GDSim2D;
+</script>
+<script>/* GD-UI: small canvas helpers shared by the Gas Dynamics simulation widgets. */
+const GDUI = (function () {
+  const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+  const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color || '#888'; };
+  const f = (x, d = 1) => Number.isFinite(x) ? (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+  function canvas(el) { // returns {c, W, H} sized to the element, HiDPI aware
+    let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+    const W = el.clientWidth, H = el.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c, x, W, H, d };
+  }
+  function ticks(a, b, n) {
+    const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const m = [1, 2, 2.5, 5, 10].map(x => x * st).find(x => (b - a) / x <= n) || st * 10;
+    const t = []; for (let v = Math.ceil(a / m - 1e-9) * m; v <= b + 1e-9; v += m) t.push(+v.toFixed(10)); return t;
+  }
+  function frame(g, P, xd, yd, xl, yl) { // draws axes; returns scalers
+    const { x, W, H } = g; const xs = v => P.l + (v - xd[0]) / (xd[1] - xd[0]) * (W - P.l - P.r), ys = v => H - P.b - (v - yd[0]) / (yd[1] - yd[0]) * (H - P.t - P.b);
+    x.clearRect(0, 0, W, H); x.font = '13px Inter,system-ui,sans-serif'; x.lineWidth = 1;
+    const ink = css('--mute'), ln = css('--line'); x.strokeStyle = ln; x.fillStyle = ink;
+    const nar = W < 520;
+    x.textAlign = 'center'; for (const t of ticks(xd[0], xd[1], nar ? 4 : 7)) { x.beginPath(); x.moveTo(xs(t), P.t); x.lineTo(xs(t), H - P.b); x.stroke(); x.fillText(String(t), xs(t), H - P.b + 17); }
+    x.textAlign = 'right'; for (const t of ticks(yd[0], yd[1], nar ? 4 : 6)) { x.beginPath(); x.moveTo(P.l, ys(t)); x.lineTo(W - P.r, ys(t)); x.stroke(); x.fillText(String(t), P.l - 7, ys(t) + 4); }
+    x.textAlign = 'center'; x.font = '14px Inter,system-ui,sans-serif'; x.fillText(xl, (P.l + W - P.r) / 2, H - 5);
+    x.save(); x.translate(14, (P.t + H - P.b) / 2); x.rotate(-Math.PI / 2); x.fillText(yl, 0, 0); x.restore();
+    return { xs, ys };
+  }
+  function line(g, pts, col, w, dash) { const x = g.x; x.save(); x.strokeStyle = col; x.lineWidth = w || 2; x.setLineDash(dash || []); x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); x.restore(); }
+  function label(g, s, X, Y, col, align, bold) { const x = g.x; x.save(); x.fillStyle = col; x.font = (bold ? '700 ' : '') + '13px Inter,system-ui,sans-serif'; x.textAlign = align || 'left'; x.fillText(s, X, Y); x.restore(); }
+  // perceptual-ish sequential map (dark blue -> teal -> yellow) for temperature, and grey schlieren
+  function heat(t) { t = Math.max(0, Math.min(1, t)); const s = [[19, 35, 58], [31, 95, 168], [46, 139, 122], [231, 186, 82], [184, 98, 26]]; const k = t * (s.length - 1), i = Math.min(s.length - 2, Math.floor(k)), u = k - i; return s[i].map((a, j) => Math.round(a + (s[i + 1][j] - a) * u)); }
+  return { css, f, canvas, ticks, frame, line, label, heat };
+})();
+</script>
+<script>/* GD-UI2D: drawing and running helpers for the 2D simulation widgets. */
+const GDView2D = (function () {
+  function create(host, opts) {
+    const V = { host, sim: null, view: 'schlieren', parts: [], overlay: null, running: false, last: 0, budget: 14, onFrame: null, passTime: 1 };
+    const off = document.createElement('canvas'); let img = null;
+    V.attach = function (sim) { V.sim = sim; off.width = sim.nx; off.height = sim.ny; img = off.getContext('2d').createImageData(sim.nx, sim.ny); V.parts = []; };
+    function field() {
+      const s = V.sim, N = s.nx * s.ny, val = new Float32Array(N); let lo = 1e30, hi = -1e30;
+      for (let j = 0; j < s.ny; j++) for (let i = 0; i < s.nx; i++) {
+        const k = s.id(i, j); let v;
+        if (V.view === 'schlieren') { const kx1 = s.id(Math.min(s.nx - 1, i + 1), j), kx0 = s.id(Math.max(0, i - 1), j), ky1 = s.id(i, Math.min(s.ny - 1, j + 1)), ky0 = s.id(i, Math.max(0, j - 1));
+          const gx = (s.r[kx1] - s.r[kx0]) / (2 * s.dx), gy = (s.r[ky1] - s.r[ky0]) / (2 * s.dy); v = Math.hypot(gx, gy) / s.r[k]; }
+        else { const q = s.prim(i, j); v = V.view === 'p' ? q.p : Math.hypot(q.u, q.v) / q.a; }
+        val[j * s.nx + i] = v; if (!s.solid[k]) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      }
+      return { val, lo, hi };
+    }
+    V.range = null;
+    V.draw = function () {
+      const s = V.sim; if (!s) return; const G = GDUI.canvas(host), x = G.x, W = G.W, H = G.H;
+      const sc = Math.min(W / (s.x1 - s.x0), H / (s.y1 - s.y0)), ox = (W - sc * (s.x1 - s.x0)) / 2, oy = (H - sc * (s.y1 - s.y0)) / 2;
+      V.X = X => ox + (X - s.x0) * sc; V.Y = Y => H - oy - (Y - s.y0) * sc; V.sc = sc;
+      const F = field(), d = img.data; let lo = F.lo, hi = F.hi; if (V.range) { lo = V.range[0]; hi = V.range[1]; }
+      const sref = V.view === 'schlieren' ? Math.max(hi * 0.18, 1e-9) : 0;
+      for (let j = 0; j < s.ny; j++) for (let i = 0; i < s.nx; i++) {
+        const v = F.val[j * s.nx + i], k = s.id(i, j), q = ((s.ny - 1 - j) * s.nx + i) * 4;
+        if (s.solid[k]) { d[q] = 90; d[q + 1] = 98; d[q + 2] = 110; d[q + 3] = 255; continue; }
+        if (V.view === 'schlieren') { const c = 245 * Math.exp(-v / sref); d[q] = c; d[q + 1] = c; d[q + 2] = c * 0.97 + 6; d[q + 3] = 255; }
+        else { const c = GDUI.heat((v - lo) / ((hi - lo) || 1)); d[q] = c[0]; d[q + 1] = c[1]; d[q + 2] = c[2]; d[q + 3] = 255; }
+      }
+      off.getContext('2d').putImageData(img, 0, 0);
+      x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.drawImage(off, V.X(s.x0), V.Y(s.y1), sc * (s.x1 - s.x0), sc * (s.y1 - s.y0));
+      for (const b of s.bodies) { x.fillStyle = '#5A6270'; x.strokeStyle = GDUI.css('--ink'); x.lineWidth = 2; x.beginPath(); b.forEach((p, i) => i ? x.lineTo(V.X(p[0]), V.Y(p[1])) : x.moveTo(V.X(p[0]), V.Y(p[1]))); x.closePath(); x.save(); x.beginPath(); x.rect(V.X(s.x0), V.Y(s.y1), sc * (s.x1 - s.x0), sc * (s.y1 - s.y0)); x.clip(); x.beginPath(); b.forEach((p, i) => i ? x.lineTo(V.X(p[0]), V.Y(p[1])) : x.moveTo(V.X(p[0]), V.Y(p[1]))); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+      for (const p of V.parts) { x.fillStyle = '#F0A35A'; x.beginPath(); x.arc(V.X(p.x), V.Y(p.y), 2.2, 0, 7); x.fill(); }
+      if (V.overlay) V.overlay(G, V);
+      x.strokeStyle = GDUI.css('--line'); x.lineWidth = 1; x.strokeRect(V.X(s.x0), V.Y(s.y1), sc * (s.x1 - s.x0), sc * (s.y1 - s.y0));
+      return { lo, hi };
+    };
+    V.advect = function (dt) {
+      const s = V.sim; for (const p of V.parts) { const q = s.at(p.x, p.y); if (q.solid) { p.dead = true; continue; } p.x += q.u * dt; p.y += q.v * dt; }
+      V.parts = V.parts.filter(p => !p.dead && p.x < s.x1 && p.x > s.x0 && p.y > s.y0 && p.y < s.y1);
+    };
+    V.seed = function (n, xs) { const s = V.sim; for (let k = 0; k < n; k++) { const y = s.y0 + (s.y1 - s.y0) * Math.random(); const q = s.at(xs, y); if (!q.solid) V.parts.push({ x: xs, y }); } };
+    V.tick = function (now) {
+      if (!V.running) { V.last = 0; return; }
+      const t0 = performance.now(); let n = 0;
+      while (performance.now() - t0 < V.budget && n < 40) { const dt = V.sim.step(); V.advect(dt); n++; }
+      if (V.seedRate) V.seed(V.seedRate, V.sim.x0 + 0.002);
+      V.draw(); if (V.onFrame) V.onFrame(); requestAnimationFrame(V.tick);
+    };
+    V.start = function () { if (!V.running) { V.running = true; requestAnimationFrame(V.tick); } };
+    V.stop = function () { V.running = false; };
+    return V;
+  }
+  return { create };
+})();
+</script>
+<script>// Minimum-length planar nozzle by the method of characteristics (Anderson §11.7). Throat half-height 1, sharp corner at (0,1).
+const GDMOC=(()=>{const g=1.4,G=Math.sqrt((g+1)/(g-1));
+const nu=M=>G*Math.atan(Math.sqrt((M*M-1)/G/G))-Math.atan(Math.sqrt(M*M-1));
+const Mnu=v=>{let lo=1,hi=50;for(let i=0;i<100;i++){const m=(lo+hi)/2;if(nu(m)<v)lo=m;else hi=m;}return (lo+hi)/2;};
+const mu=v=>Math.asin(1/Mnu(v));
+function design(Me,n){const tmax=nu(Me)/2,t0=Math.min(0.375*Math.PI/180,tmax/n/2);
+  const th=[];for(let j=0;j<n;j++)th.push(n===1?tmax:t0+(tmax-t0)*j/(n-1));
+  const P=[];const C={x:0,y:1};
+  const meet=(a,ma,b,mb)=>{const x=(b.y-a.y+ma*a.x-mb*b.x)/(ma-mb);return {x,y:a.y+ma*(x-a.x)};};
+  for(let j=0;j<n;j++){P[j]=[];for(let k=0;k<=j;k++){const T=th[j]-th[k],N=th[j]+th[k],m=mu(N);
+      const prev=k===0?{x:0,y:1,T:th[j],m:mu(th[j])}:P[j][k-1];const sm=Math.tan(((prev.T-prev.m)+(T-m))/2);
+      let pt;if(k===j)pt={x:prev.x-prev.y/sm,y:0};
+      else{const q=P[j-1][k],sp=Math.tan(((q.T+q.m)+(T+m))/2);pt=meet(prev,sm,q,sp);}
+      P[j][k]={...pt,T,N,m};}}
+  const W=[{x:0,y:1,T:tmax}];for(let k=0;k<n;k++){const q=P[n-1][k],w0=W[W.length-1],sw=Math.tan((w0.T+q.T)/2),sp=Math.tan(q.T+q.m);W.push({...meet(w0,sw,q,sp),T:q.T});}
+  const ARi=Math.pow(2/(g+1)*(1+(g-1)/2*Me*Me),(g+1)/(2*(g-1)))/Me;
+  return {P,W,tmax,L:W[W.length-1].x,ye:W[W.length-1].y,ARi,th};}
+return {design,nu,Mnu};})();
+if(typeof module!=='undefined')module.exports=GDMOC;
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),{f}=GDUI,g=1.4,D=Math.PI/180,T=window.__pm;
+const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b);});
+const press=(id,val)=>$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.s===val)));
+const AR=M=>Math.pow(2/(g+1)*(1+(g-1)/2*M*M),(g+1)/(2*(g-1)))/M;
+function Mof(PPv){let lo=1,hi=20;for(let i=0;i<80;i++){const m=(lo+hi)/2;if(T.PP(m)<PPv)lo=m;else hi=m;}return (lo+hi)/2;}
+let wall='moc',nw=8,scene='corner',gf=1,V=GDView2D.create($('s2')),sim=null,cfg={},pr=1.6;
+seg('sscene',b=>{scene=b.dataset.s;if(scene==='corner'||scene==='foil'){$('mode').value=scene;$('mode').dispatchEvent(new Event('input'));}$('prk').hidden=scene!=='jet';$('mock').hidden=scene!=='moc';restart();});
+$('mode').addEventListener('input',e=>{if(!e.isTrusted)return;scene=$('mode').value;press('sscene',scene);$('prk').hidden=true;$('mock').hidden=true;later();});
+seg('swall',b=>{wall=b.dataset.w;restart();});$('nw').addEventListener('input',()=>{nw=+$('nw').value;$('nwo').textContent=nw;later();});$('nwo').textContent=nw;
+seg('sview',b=>{V.view=b.dataset.v;V.draw();});seg('sgrid',b=>{gf=+b.dataset.n;restart();});
+$('pr').addEventListener('input',()=>{pr=+$('pr').value;$('pro').textContent=f(pr,2);later();});$('pro').textContent=f(pr,2);
+function build(){
+  const M=+$('M').value;
+  if(scene==='corner'){const thU=+$('th').value*D,th=Math.min(thU,40*D),xc=0.35;
+    return {M,th,thU,Lx:1.4,y0:-0.6,y1:0.45,nx:130,xc,bodies:[[[-0.5,0],[xc,0],[xc+3*Math.cos(th),-3*Math.sin(th)],[-0.5,-3]]],bc:{left:'in',right:'out',top:'out',bottom:'out'}};}
+  if(scene==='foil'){const al=+$('al').value*D,tcU=+$('tc').value,tc=Math.max(0.02,tcU),c=0.7,X0=0.22,Y0=0.06;
+    const R=(x,y)=>[X0+(x*Math.cos(al)+y*Math.sin(al))*c,Y0+(-x*Math.sin(al)+y*Math.cos(al))*c];
+    const pts=[[0,0],[0.5,tc/2],[1,0],[0.5,-tc/2]].map(p=>R(p[0],p[1]));
+    return {M,al,tc,tcU,R,Lx:1.2,y0:-0.42,y1:0.38,nx:150,bodies:[pts],bc:{left:'in',right:'out',top:'out',bottom:'out'}};}
+  if(scene==='moc'){const Me=Math.max(1.2,Math.min(3,M)),d=GDMOC.design(Me,nw),Lx=d.L*1.15,Ly=d.ye*1.08,Mi=1.03;
+    const wl=wall==='moc'?d.W.map(w=>[w.x,w.y]):[[0,1],[d.L,d.ye]];const PPf=m=>Math.pow(1+0.2*m*m,3.5),TT=m=>1+0.2*m*m,pe=PPf(Mi)/PPf(Me),Te=TT(Mi)/TT(Me);
+    const inn={r:1.4,u:Mi,v:0,p:1},ex={r:1.4*pe/Te,u:Me*Math.sqrt(Te),v:0,p:pe};
+    return {M:Me,Me,d,Lx,y0:0,y1:Ly,nx:160,jet:inn,ex,amb:inn,init:(x,y)=>x<0.3?inn:ex,bodies:[[[-1,1],...wl,[Lx+1,d.ye],[Lx+1,Ly+2],[-1,Ly+2]]],bc:{left:y=>y<1?inn:'wall',right:'out',top:'wall',bottom:'wall'}};}
+  const Me=Math.min(3.5,M),b=0.08,Mj=Mof(pr*T.PP(Me)),Hj=2*b*AR(Mj)/AR(Me);
+  const jet={r:1.4*pr,u:Me*Math.sqrt(1/1),v:0,p:pr},amb={r:1.4,u:0.3,v:0,p:1};
+  return {M:Me,Me,b,Mj,Hj,Lx:1.8,y0:0,y1:0.42,nx:180,jet,amb,bodies:[],bc:{left:y=>y<b?jet:amb,right:'out',top:amb,bottom:'wall'}};
+}
+function restart(){
+  V.stop();$('sgo').textContent='Run ▶';cfg=build();
+  const nx=Math.round(cfg.nx*gf),ny=Math.max(28,Math.round(nx*(cfg.y1-cfg.y0)/cfg.Lx));
+  const inflow=scene==='jet'||scene==='moc'?cfg.amb:{r:1.4,u:cfg.M,v:0,p:1};
+  sim=GDSim2D.make({nx,ny,x0:0,x1:cfg.Lx,y0:cfg.y0,y1:cfg.y1,bodies:cfg.bodies,inflow,bc:cfg.bc,cfl:0.6});
+  sim.set(cfg.init||((x,y)=>scene==='jet'&&y<cfg.b&&x<0.02?cfg.jet:inflow));
+  V.attach(sim);V.seedRate=1;V.overlay=overlay;V.onFrame=readouts;V.draw();readouts();
+}
+function ray(x,X,Y,ang,L){x.beginPath();x.moveTo(V.X(X),V.Y(Y));x.lineTo(V.X(X+L*Math.cos(ang)),V.Y(Y+L*Math.sin(ang)));x.stroke();}
+function overlay(G,V){const x=G.x;x.save();x.setLineDash([7,5]);x.lineWidth=2;x.strokeStyle=GDUI.css('--orange');
+  if(scene==='corner'){const e=T.expand(cfg.M,cfg.th),m1=Math.asin(1/cfg.M);ray(x,cfg.xc,0,m1,0.8);if(!e.vac)ray(x,cfg.xc,0,Math.asin(1/e.M2)-cfg.th,0.8);}
+  if(scene==='foil'){const th=theory();if(th){const [le,up,te,lo]=[[0,0],[0.5,cfg.tc/2],[1,0],[0.5,-cfg.tc/2]].map(p=>cfg.R(p[0],p[1]));
+    if(th.fu.b)ray(x,le[0],le[1],th.fu.b-cfg.al,0.5);ray(x,le[0],le[1],-(th.fl.b-cfg.al),0.5);}}
+  if(scene==='jet'){const nu=T.nuF,dn=nu(cfg.Mj)-nu(cfg.Me);if(cfg.Mj>cfg.Me){ray(x,0,cfg.b,-(Math.asin(1/cfg.Me)),cfg.b/Math.sin(Math.asin(1/cfg.Me)));}
+    const L=cfg.Hj*Math.sqrt(cfg.Mj**2-1)*2;for(let k=1;k*L<cfg.Lx;k++){x.beginPath();x.moveTo(V.X(k*L),V.Y(0));x.lineTo(V.X(k*L),V.Y(0.05));x.stroke();}}
+  if(scene==='moc'&&wall==='moc'){const d=cfg.d,n=d.P.length;x.setLineDash([]);x.lineWidth=1;x.globalAlpha=0.7;
+    for(let j=0;j<n;j++){x.beginPath();x.moveTo(V.X(0),V.Y(1));d.P[j].forEach(p=>x.lineTo(V.X(p.x),V.Y(p.y)));x.stroke();}
+    for(let k=0;k<n;k++){x.beginPath();for(let j=k;j<n;j++){const p=d.P[j][k];j===k?x.moveTo(V.X(p.x),V.Y(p.y)):x.lineTo(V.X(p.x),V.Y(p.y));}x.lineTo(V.X(d.W[k+1].x),V.Y(d.W[k+1].y));x.stroke();}}
+  x.restore();}
+function theory(){const ep=Math.atan(cfg.tc),fu=T.turn(cfg.M,ep-cfg.al),fl=T.turn(cfg.M,ep+cfg.al);if(!fu||!fl||fu.vac||fl.vac)return null;const ru=T.expand(fu.M2,2*ep),rl=T.expand(fl.M2,2*ep);if(ru.vac||rl.vac)return null;
+  return {fu,fl,p:[fu.p,fu.p*ru.p,fl.p,fl.p*rl.p]};}
+function coeffs(p){const ep=Math.atan(cfg.tc),q=g*cfg.M*cfg.M/2,cp=v=>(v-1)/q,h=0.5/Math.cos(ep);let Fx=0,Fy=0;
+  const n=[[-Math.sin(ep),Math.cos(ep)],[Math.sin(ep),Math.cos(ep)],[-Math.sin(ep),-Math.cos(ep)],[Math.sin(ep),-Math.cos(ep)]];
+  p.forEach((v,i)=>{Fx+=-cp(v)*n[i][0]*h;Fy+=-cp(v)*n[i][1]*h;});const al=cfg.al;return {cl:Fy*Math.cos(al)-Fx*Math.sin(al),cd:Fx*Math.cos(al)+Fy*Math.sin(al)};}
+function facePressures(){const ep=Math.atan(cfg.tc),d=2.5*sim.dx/0.7,mids=[[0.25,cfg.tc/4],[0.75,cfg.tc/4],[0.25,-cfg.tc/4],[0.75,-cfg.tc/4]],
+  n=[[-Math.sin(ep),Math.cos(ep)],[Math.sin(ep),Math.cos(ep)],[-Math.sin(ep),-Math.cos(ep)],[Math.sin(ep),-Math.cos(ep)]];
+  return mids.map((m,i)=>{const P=cfg.R(m[0]+d*n[i][0],m[1]+d*n[i][1]);return sim.at(P[0],P[1]).p;});}
+function centerline(){const xs=[],ps=[];for(let i=0;i<sim.nx;i++){const X=sim.xc(i);if(X<0.06)continue;const q=sim.at(X,sim.yc(0));xs.push(X);ps.push(q.p);}
+  const sm=ps.map((_,i)=>{let s=0,n=0;for(let k=-2;k<=2;k++)if(ps[i+k]!==undefined){s+=ps[i+k];n++;}return s/n;}),mx=[];
+  for(let i=3;i<sm.length-3;i++)if(sm[i]>=sm[i-1]&&sm[i]>sm[i+1]&&sm[i]>Math.min(...sm.slice(Math.max(0,i-15),i))+0.05)mx.push(xs[i]);
+  return mx;}
+function readouts(){
+  const Rd=(c,v,l)=>`<div class="read ${c}"><b>${v}</b><span>${l}</span></div>`;let h='',msg='',cls='ok';
+  $('sclk').textContent='flow time '+f(sim.t*cfg.M/cfg.Lx,1)+' passes';
+  $('slegend').innerHTML=(V.view==='schlieren'?'<span>Dark: sharp density change (shocks, fans, jet edge)</span>':'<span>Colour: '+(V.view==='p'?'pressure':'Mach number')+', blue low, orange high</span>')+'<span><i style="background:var(--orange)"></i>Theory</span><span>Grey: solid wall</span>';
+  if(scene==='corner'){const e=T.expand(cfg.M,cfg.th),s=0.45,P=[cfg.xc+s*Math.cos(cfg.th)+0.05*Math.sin(cfg.th),-s*Math.sin(cfg.th)+0.05*Math.cos(cfg.th)],q=sim.at(P[0],P[1]),Ms=Math.hypot(q.u,q.v)/q.a;
+    h=Rd('sim',f(Ms,2),'M₂ along the turned wall (simulation)')+Rd('sim',f(q.p,3),'p₂/p₁ (simulation)')+Rd('',e.vac?'∞':f(e.M2,2),'Theory: M₂')+Rd('',e.vac?'0':f(e.p,3),'Theory: p₂/p₁');
+    msg=(cfg.thU>cfg.th?'The simulation turns the wall 40° at most (near-vacuum is hard for a grid). ':'')+'The fan is centred on the corner: its first Mach line leans at μ₁, its last at μ₂ to the turned wall. The flow speeds up smoothly; the schlieren shows a fan, not a sharp line.';}
+  if(scene==='foil'){const th=theory();
+    if(!th){h=Rd('','—','Shock detaches: no shock-expansion answer');cls='bad';msg='The front turn is more than an attached shock allows. Watch the bow shock stand off the nose.';}
+    else{const ps=facePressures(),cs=coeffs(ps),ct=coeffs(th.p);
+      h=Rd('sim',f(cs.cl,3),'c_l (simulation)')+Rd('sim',f(cs.cd,4),'c_d (simulation)')+Rd('sim',f(ps[0],2)+' / '+f(ps[1],2),'Upper faces p/p∞, front / rear (simulation)')+Rd('sim',f(ps[2],2)+' / '+f(ps[3],2),'Lower faces p/p∞, front / rear (simulation)');
+      h+=Rd('',f(ct.cl,3),'Theory: c_l (shock-expansion)')+Rd('',f(ct.cd,4),'Theory: c_d')+Rd('',f(th.p[0],2)+' / '+f(th.p[1],2),'Theory: upper faces')+Rd('',f(th.p[2],2)+' / '+f(th.p[3],2),'Theory: lower faces');
+      msg=(cfg.tcU<0.02?'A grid cannot hold a plate of zero thickness, so the simulation (and the theory beside it) use t/c = 0.02. ':'')+'Linear theory gives c_l = 4α/√(M²−1) = '+f(4*cfg.al/Math.sqrt(cfg.M**2-1),3)+'. The simulated face pressures come from just outside each face. The nose shocks and the mid-chord fans are where theory puts them; at the trailing edge a shock and a fan bring the two streams back to one pressure.';}}
+  if(scene==='jet'){const mx=centerline(),Lt=2*cfg.Hj*Math.sqrt(cfg.Mj**2-1),Ls=mx.length>=2?mx[1]-mx[0]:(mx.length?mx[0]:null);
+    h=Rd('sim',Ls?f(Ls,2)+' m':'—','Diamond length (simulation, peak to peak on the axis)')+Rd('',f(Lt,2)+' m','Linear theory: 2H_j√(M_j²−1)')+Rd('',f(cfg.Mj,2),'Fully expanded jet Mach M_j')+Rd('',f((T.nuF(cfg.Mj)-T.nuF(cfg.Me))/D,1)+'°','Turn at the lip ν(M_j) − ν(M_e)');
+    cls=Math.abs(pr-1)<0.03?'ok':'mid';msg=pr>1.03?'Under-expanded: the jet leaves above room pressure, so an expansion fan at the lip opens it; the fan reflects off the jet edge as compression, and the cycle repeats as diamonds. The theory ticks on the axis mark one diamond length each.':pr<0.97?'Over-expanded: the jet leaves below room pressure, so oblique shocks from the lip squeeze it; they reflect as expansions and the diamonds start with a shock.':'Matched: exit pressure equals room pressure, so no waves form at the lip. This is the design condition.';}
+  if(scene==='moc'){const d=cfg.d,X=d.L*0.995;let sm=0,c=0,mn=9,mx=0,ang=0;
+    for(let j=0;j<sim.ny;j++){const y=sim.yc(j);if(y>d.ye*0.97)break;const q=sim.at(X,y);if(q.solid)break;const m=Math.hypot(q.u,q.v)/q.a;sm+=m;c++;mn=Math.min(mn,m);mx=Math.max(mx,m);ang=Math.max(ang,Math.abs(Math.atan2(q.v,q.u)));}
+    h=Rd('sim',f(sm/c,2),'Exit Mach, average (simulation)')+Rd('sim',f(mn,2)+' – '+f(mx,2),'Exit Mach, lowest – highest (simulation)')+Rd('sim',f(ang/D,1)+'°','Largest flow angle at the exit (simulation)')+Rd('',f(cfg.Me,2),'Design exit Mach');
+    h+=Rd('',f(d.tmax/D,2)+'°','Wall angle at the throat corner, ν(M_e)/2')+Rd('',f(d.ye,4),'Exit height / throat height (MOC, n = '+nw+')')+Rd('',f(d.ARi,4),'A/A* from isentropic theory')+Rd('',f(d.L,2),'Nozzle length / throat half-height');
+    cls=wall==='moc'?'ok':'mid';msg=wall==='moc'?'Each expansion wave from the throat corner is cancelled where it meets the wall, which turns back by exactly the wave’s angle. The exit flow comes out uniform and parallel. Fewer waves give a coarser wall: compare n = 2 with n = 30.':'Same length, same exit height, straight wall: the waves are not cancelled. The exit Mach number comes out about right, but the flow leaves spread out at angles up to the wall angle: only the axial part of that momentum pushes, so thrust is lost, and a wind tunnel would get a non-uniform test section. That is why rocket and wind-tunnel nozzles are contoured.';}
+  $('sreads').innerHTML=h;const v=$('sverdict');v.className='verdict '+cls;v.textContent=sim.t===0?'Press Run. The grid starts filled with the free stream.':msg;
+}
+$('sgo').addEventListener('click',()=>{if(V.running){V.stop();$('sgo').textContent='Run ▶';}else{V.start();$('sgo').textContent='Pause ❚❚';}});
+$('srs').addEventListener('click',()=>{restart();V.start();$('sgo').textContent='Pause ❚❚';});
+let tmr=null;function later(){clearTimeout(tmr);tmr=setTimeout(()=>{const was=V.running;restart();if(was){V.start();$('sgo').textContent='Pause ❚❚';}},250);}
+['M','th','al','tc'].forEach(i=>$(i).addEventListener('input',later));
+$('pre').addEventListener('click',()=>setTimeout(()=>{const m=$('mode').value;if(m!==scene){scene=m;press('sscene',m);$('prk').hidden=true;$('mock').hidden=true;}later();},0));
+$('stry').innerHTML=['Mach 2, 10° corner: run it and compare M₂ and p₂/p₁ with theory. Switch to the Mach view: where does the Mach number change, and where does it stay constant?','Diamond airfoil at Mach 2, α = 4°: compare the four face pressures and c_l, c_d with shock-expansion theory and with linear theory. Which face is furthest off, and why might a grid struggle there?','Jet at Mach 2: set p_e/p_a to 1.6, then 1.0, then 0.7. What happens to the diamonds? Compare the simulated diamond length with the theory ticks.','Design a Mach 2 nozzle with n = 8 and run it in the Mach view. Then switch to the straight wall. How uniform is each exit flow? Finally try n = 2.'].map((t,i)=>`<div><p class="step">Try ${i+1}</p><p style="margin:4px 0 0">${t}</p></div>`).join('');
+new ResizeObserver(()=>V.draw()).observe($('s2'));
+restart();
+}
+</script>
+
+</body></html>
