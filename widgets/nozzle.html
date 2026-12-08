@@ -65,7 +65,44 @@ svg text{font-family:Inter,sans-serif}
 <p class="note" style="margin:0">Aₑ/A_t = 1 is a convergent nozzle. Air, γ = 1.4. Back pressure is relative to the tank.</p>
 </div>
 <div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
-</div></div></main>
+</div></div></main><section class="band" style="padding-top:0"><div class="wrap">
+<div class="card" id="simcard">
+<p class="step">Live simulation</p>
+<h2>Watch it happen: the flow sets itself up</h2>
+<p class="note" style="margin:6px 0 0">The panels above show the steady answer. Here your device solves the unsteady flow equations through the same nozzle. Open the tank, then move the back-pressure slider above: the throat chokes, the shock walks in, and the flow settles onto the theory curve. Colour shows the Mach number; dots are gas particles.</p>
+<div class="bar"><div class="seg" id="smode"><button type="button" data-m="noz" aria-pressed="true">This nozzle</button><button type="button" data-m="tun" aria-pressed="false">Wind tunnel with a second throat</button></div></div>
+<div class="knob" id="a2k" hidden><label for="A2"><span>Second throat A<sub>t2</sub>/A<sub>t1</sub></span> <output id="A2o"></output></label><input id="A2" type="range" min="1" max="4" step="0.01" value="1.5"></div>
+<div class="fig sn" id="sn"></div>
+<div class="bar"><button type="button" class="go" id="sgo">Open the tank ▶</button><button type="button" id="srs">Reset</button>
+<div class="seg" id="sspd"><button type="button" data-s="0.25" aria-pressed="false">Slow</button><button type="button" data-s="1" aria-pressed="true">Normal</button><button type="button" data-s="4" aria-pressed="false">Fast</button></div>
+<span class="clock" id="sclk">0.00 ms</span></div>
+<div class="simgrid">
+<div><p class="sub">PRESSURE ALONG THE NOZZLE</p><div class="fig sp" id="sp"></div>
+<div class="legend"><span><i style="background:var(--ink)"></i>Simulation now</span><span id="thleg"><i style="background:var(--orange)"></i>Steady theory for this back pressure</span></div></div>
+<div><p class="sub">MASS FLOW THROUGH THE THROAT AND THE EXIT</p><div class="fig sm" id="sm"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Throat</span><span><i style="background:var(--teal)"></i>Exit</span><span><i style="background:var(--orange)"></i>Choked value</span></div></div>
+</div>
+<div class="reads" id="sreads" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px"></div>
+<div id="sverdict" class="verdict" style="margin-top:12px"></div>
+<div class="tasks" style="margin-top:16px">
+<div><p class="step">Try 1</p><p style="margin:4px 0 0">Mach 2 nozzle preset, back pressure 0.95. Open the tank. Now drag the back pressure down slowly to 0.3. Watch the throat Mach number and the mass flow: when do they stop changing?</p></div>
+<div><p class="step">Try 2</p><p style="margin:4px 0 0">With a shock inside, raise the back pressure a little, then lower it. Which way does the shock walk? Does the mass-flow trace notice?</p></div>
+<div><p class="step">Try 3</p><p style="margin:4px 0 0">Wind tunnel mode, Mach 2.5 nozzle (Aₑ/A_t = 2.64), back pressure 0.3. Open the tank with A<sub>t2</sub>/A<sub>t1</sub> = 1.5, then 2.2. Which tunnel starts? Compare with the starting rule A<sub>t2</sub>/A<sub>t1</sub> ≥ p₀₁/p₀₂.</p></div>
+</div>
+</div></div></section>
+<style>
+.fig.sn{min-height:170px}.fig.sp{min-height:230px}.fig.sm{min-height:230px}
+.simgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.simgrid{grid-template-columns:minmax(0,1fr)}#sreads{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.bar button.go{background:var(--blue);color:var(--panel);border-color:var(--blue);min-width:150px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font-size:14px;min-height:38px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.clock{font:700 18px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;margin-left:auto}
+.sub{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 6px;letter-spacing:.02em}
+.read.sim b{color:var(--teal)}
+</style>
+
+
 <section class="band" style="padding-top:0"><div class="wrap tasks">
 <div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A convergent nozzle is choked. You lower the back pressure further. Does the mass flow go up, go down, or stay the same? Where does the extra pressure drop happen?</p></div>
 <div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Convergent nozzle”. Lower p_b/p₀ from 1 to 0.1 and watch ṁ. Where does it stop rising?</li><li>Click “Mach 2 wind tunnel nozzle”. Find the three critical back pressures in the readouts.</li><li>Click “Shock in the nozzle”. Raise p_b. Which way does the shock move?</li><li>Click the two rocket presets. Which is over-expanded, and which is under-expanded?</li></ol></div>
@@ -166,5 +203,271 @@ function run(){outs();
 }
 ['AR','pb','p0','T0','At'].forEach(i=>$(i).addEventListener('input',()=>{clearPresets();run();}));
 const ro=new ResizeObserver(()=>run());ro.observe($('pr'));
+window.__noz={solve,Mx_at,area,XT,AI,PP};
+
 }
-</script></body></html>
+</script><script>/* GD-SIM1D: quasi-one-dimensional unsteady Euler solver for the Gas Dynamics widgets.
+   Finite volume, MUSCL (minmod) reconstruction of primitives, HLLC flux, SSP-RK2 in time.
+   Variable area A(x), wall friction (Fanning f), heat addition, and two perfect gases
+   (driver/test) tracked by a mass fraction Y and by phi = 1/(gamma-1) advected without
+   pressure oscillations (Abgrall / Johnsen-Colonius quasi-conservative form).
+   Units SI. Boundary conditions: 'wall', 'open' (zero-gradient), reservoir {p0,T0},
+   back pressure {pb}. */
+const GDSim1D = (function () {
+  function make(o) {
+    const N = o.N, x0 = o.x0, x1 = o.x1, dx = (x1 - x0) / N;
+    const xc = new Float64Array(N), Ac = new Float64Array(N), Af = new Float64Array(N + 1);
+    const area = o.area || (() => 1);
+    for (let i = 0; i < N; i++) xc[i] = x0 + (i + 0.5) * dx;
+    for (let i = 0; i <= N; i++) Af[i] = area(x0 + i * dx);
+    for (let i = 0; i < N; i++) Ac[i] = 0.5 * (Af[i] + Af[i + 1]);
+    const S = { N, dx, xc, Ac, Af, t: 0, cfl: o.cfl || 0.8,
+      R1: o.R1 || 287, R2: o.R2 || 287, g1: o.g1 || 1.4, g2: o.g2 || 1.4,
+      fric: o.fric || 0, diam: o.diam || null, heat: o.heat || null,
+      bcL: o.bcL || 'wall', bcR: o.bcR || 'wall' };
+    // conserved per unit volume: r, m=r u, E; plus rY (conservative) and phi (non-conservative)
+    S.r = new Float64Array(N); S.m = new Float64Array(N); S.E = new Float64Array(N);
+    S.rY = new Float64Array(N); S.phi = new Float64Array(N);
+    const G = N + 4; // with 2 ghost cells each side
+    const W = { r: new Float64Array(G), u: new Float64Array(G), p: new Float64Array(G), Y: new Float64Array(G), ph: new Float64Array(G) };
+    const F = { r: new Float64Array(N + 1), m: new Float64Array(N + 1), E: new Float64Array(N + 1), rY: new Float64Array(N + 1), us: new Float64Array(N + 1), phF: new Float64Array(N + 1) };
+    const k1 = ['r', 'm', 'E', 'rY', 'phi'].map(() => new Float64Array(N));
+    const old = ['r', 'm', 'E', 'rY', 'phi'].map(() => new Float64Array(N));
+
+    S.set = function (fn) { // fn(x) -> {p, T, u, Y}  (Y = 1 for gas 2)
+      for (let i = 0; i < N; i++) {
+        const s = fn(xc[i]), Y = s.Y || 0;
+        const R = S.R1 * (1 - Y) + S.R2 * Y, ph = (1 - Y) / (S.g1 - 1) + Y / (S.g2 - 1);
+        const r = s.p / (R * s.T), u = s.u || 0;
+        S.r[i] = r; S.m[i] = r * u; S.E[i] = s.p * ph + 0.5 * r * u * u; S.rY[i] = r * Y; S.phi[i] = ph;
+      }
+      S.t = 0;
+    };
+    S.prim = function (i) {
+      const r = S.r[i], u = S.m[i] / r, ph = S.phi[i], p = (S.E[i] - 0.5 * r * u * u) / ph, Y = Math.min(1, Math.max(0, S.rY[i] / r));
+      const R = S.R1 * (1 - Y) + S.R2 * Y, g = 1 + 1 / ph;
+      return { r, u, p, Y, T: p / (r * R), a: Math.sqrt(g * p / r), g, R };
+    };
+    function fillPrim() {
+      for (let i = 0; i < N; i++) {
+        const r = S.r[i], u = S.m[i] / r, ph = S.phi[i];
+        W.r[i + 2] = r; W.u[i + 2] = u; W.p[i + 2] = Math.max((S.E[i] - 0.5 * r * u * u) / ph, 1e-6); W.Y[i + 2] = S.rY[i] / r; W.ph[i + 2] = ph;
+      }
+      ghost(0, 1, 2, S.bcL, -1); ghost(G - 1, G - 2, G - 3, S.bcR, 1);
+    }
+    function ghost(g0, g1i, inner, bc, side) {
+      const j = inner, jj = side < 0 ? inner + 1 : inner - 1;
+      const cp = (dst, src, flip) => { W.r[dst] = W.r[src]; W.u[dst] = flip ? -W.u[src] : W.u[src]; W.p[dst] = W.p[src]; W.Y[dst] = W.Y[src]; W.ph[dst] = W.ph[src]; };
+      if (bc === 'wall') { cp(g1i, j, true); cp(g0, jj, true); return; }
+      if (bc === 'open') { cp(g1i, j); cp(g0, j); return; }
+      if (bc.p0 !== undefined) { // subsonic reservoir inflow (supersonic inflow if bc.M given)
+        const g = S.g1, R = S.R1; let u = W.u[j] * (-side);
+        let Tst = bc.T0 - (g - 1) / (2 * g * R) * u * u; if (Tst < 0.05 * bc.T0) { Tst = 0.05 * bc.T0; u = Math.sqrt(2 * g * R / (g - 1) * (bc.T0 - Tst)); }
+        u = Math.max(u, 0);
+        const M2 = u * u / (g * R * Tst); const pst = bc.p0 * Math.pow(1 + (g - 1) / 2 * M2, -g / (g - 1));
+        for (const d of [g0, g1i]) { W.r[d] = pst / (R * Tst); W.u[d] = u * (-side); W.p[d] = pst; W.Y[d] = 0; W.ph[d] = 1 / (g - 1); }
+        return;
+      }
+      if (bc.pb !== undefined) { // outflow: set pressure if subsonic, extrapolate if supersonic
+        cp(g1i, j); cp(g0, j);
+        const a = Math.sqrt((1 + 1 / W.ph[j]) * W.p[j] / W.r[j]);
+        if (Math.abs(W.u[j]) < a) { W.p[g1i] = bc.pb; W.p[g0] = bc.pb; }
+        return;
+      }
+    }
+    const mm = (a, b) => (a * b <= 0 ? 0 : (Math.abs(a) < Math.abs(b) ? a : b));
+    function hllc(rL, uL, pL, YL, phL, rR, uR, pR, YR, phR, k) {
+      const gL = 1 + 1 / phL, gR = 1 + 1 / phR;
+      const aL = Math.sqrt(gL * pL / rL), aR = Math.sqrt(gR * pR / rR);
+      const EL = pL * phL + 0.5 * rL * uL * uL, ER = pR * phR + 0.5 * rR * uR * uR;
+      const SL = Math.min(uL - aL, uR - aR), SR = Math.max(uL + aL, uR + aR);
+      const Ss = (pR - pL + rL * uL * (SL - uL) - rR * uR * (SR - uR)) / (rL * (SL - uL) - rR * (SR - uR));
+      let fr, fm, fE, fY, ph;
+      if (SL >= 0) { fr = rL * uL; fm = rL * uL * uL + pL; fE = uL * (EL + pL); fY = fr * YL; ph = phL; }
+      else if (SR <= 0) { fr = rR * uR; fm = rR * uR * uR + pR; fE = uR * (ER + pR); fY = fr * YR; ph = phR; }
+      else if (Ss >= 0) {
+        const c = rL * (SL - uL) / (SL - Ss);
+        const Es = c * (EL / rL + (Ss - uL) * (Ss + pL / (rL * (SL - uL))));
+        fr = rL * uL + SL * (c - rL); fm = rL * uL * uL + pL + SL * (c * Ss - rL * uL); fE = uL * (EL + pL) + SL * (Es - EL); fY = fr * YL; ph = phL;
+      } else {
+        const c = rR * (SR - uR) / (SR - Ss);
+        const Es = c * (ER / rR + (Ss - uR) * (Ss + pR / (rR * (SR - uR))));
+        fr = rR * uR + SR * (c - rR); fm = rR * uR * uR + pR + SR * (c * Ss - rR * uR); fE = uR * (ER + pR) + SR * (Es - ER); fY = fr * YR; ph = phR;
+      }
+      F.r[k] = fr; F.m[k] = fm; F.E[k] = fE; F.rY[k] = fY; F.us[k] = Math.max(Math.min(Ss, SR), SL); F.phF[k] = ph;
+    }
+    function rhs(out) {
+      fillPrim();
+      for (let k = 0; k <= N; k++) {
+        const L = k + 1, R = k + 2; // interface between W[L] and W[R]
+        const lim = (a, i) => 0.5 * mm(a[i] - a[i - 1], a[i + 1] - a[i]);
+        const rL = W.r[L] + lim(W.r, L), uL = W.u[L] + lim(W.u, L), pL = W.p[L] + lim(W.p, L), YL = W.Y[L] + lim(W.Y, L), phL = W.ph[L] + lim(W.ph, L);
+        const rR = W.r[R] - lim(W.r, R), uR = W.u[R] - lim(W.u, R), pR = W.p[R] - lim(W.p, R), YR = W.Y[R] - lim(W.Y, R), phR = W.ph[R] - lim(W.ph, R);
+        hllc(Math.max(rL, 1e-9), uL, Math.max(pL, 1e-6), YL, phL, Math.max(rR, 1e-9), uR, Math.max(pR, 1e-6), YR, phR, k);
+      }
+      for (let i = 0; i < N; i++) {
+        const V = Ac[i] * dx, a0 = Af[i], a1 = Af[i + 1], p = W.p[i + 2], r = W.r[i + 2], u = W.u[i + 2];
+        out[0][i] = -(F.r[i + 1] * a1 - F.r[i] * a0) / V;
+        out[1][i] = -(F.m[i + 1] * a1 - F.m[i] * a0) / V + p * (a1 - a0) / V;
+        out[2][i] = -(F.E[i + 1] * a1 - F.E[i] * a0) / V;
+        out[3][i] = -(F.rY[i + 1] * a1 - F.rY[i] * a0) / V;
+        out[4][i] = -((F.us[i + 1] * F.phF[i + 1]) * a1 - (F.us[i] * F.phF[i]) * a0) / V + S.phi[i] * (F.us[i + 1] * a1 - F.us[i] * a0) / V;
+        if (S.fric) { const fr = typeof S.fric === 'function' ? S.fric(xc[i]) : S.fric; if (fr) { const D = S.diam ? S.diam(xc[i]) : Math.sqrt(4 * Ac[i] / Math.PI); out[1][i] -= 2 * fr * r * u * Math.abs(u) / D; } }
+        if (S.heat) out[2][i] += r * Math.abs(u) * S.heat(xc[i]);
+      }
+    }
+    S.dtMax = function () {
+      let s = 1e-12;
+      for (let i = 0; i < N; i++) { const q = S.prim(i); s = Math.max(s, Math.abs(q.u) + q.a); }
+      return S.cfl * dx / s;
+    };
+    const U = () => [S.r, S.m, S.E, S.rY, S.phi];
+    S.step = function (dtCap) {
+      const dt = Math.min(S.dtMax(), dtCap || Infinity), u = U();
+      for (let q = 0; q < 5; q++) old[q].set(u[q]);
+      rhs(k1); for (let q = 0; q < 5; q++) for (let i = 0; i < N; i++) u[q][i] += dt * k1[q][i];
+      rhs(k1); for (let q = 0; q < 5; q++) for (let i = 0; i < N; i++) u[q][i] = 0.5 * (old[q][i] + u[q][i] + dt * k1[q][i]);
+      for (let i = 0; i < N; i++) { if (!(S.r[i] > 1e-9)) S.r[i] = 1e-9; }
+      S.t += dt; return dt;
+    };
+    S.advance = function (T) { let n = 0; while (S.t < T - 1e-15 && n < 100000) { S.step(T - S.t); n++; } return n; };
+    S.massFlow = function (i) { return S.m[i] * Ac[i]; };
+    return S;
+  }
+  return { make };
+})();
+if (typeof module !== 'undefined') module.exports = GDSim1D;
+</script>
+<script>/* GD-UI: small canvas helpers shared by the Gas Dynamics simulation widgets. */
+const GDUI = (function () {
+  const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+  const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color || '#888'; };
+  const f = (x, d = 1) => Number.isFinite(x) ? (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+  function canvas(el) { // returns {c, W, H} sized to the element, HiDPI aware
+    let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+    const W = el.clientWidth, H = el.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c, x, W, H, d };
+  }
+  function ticks(a, b, n) {
+    const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const m = [1, 2, 2.5, 5, 10].map(x => x * st).find(x => (b - a) / x <= n) || st * 10;
+    const t = []; for (let v = Math.ceil(a / m - 1e-9) * m; v <= b + 1e-9; v += m) t.push(+v.toFixed(10)); return t;
+  }
+  function frame(g, P, xd, yd, xl, yl) { // draws axes; returns scalers
+    const { x, W, H } = g; const xs = v => P.l + (v - xd[0]) / (xd[1] - xd[0]) * (W - P.l - P.r), ys = v => H - P.b - (v - yd[0]) / (yd[1] - yd[0]) * (H - P.t - P.b);
+    x.clearRect(0, 0, W, H); x.font = '13px Inter,system-ui,sans-serif'; x.lineWidth = 1;
+    const ink = css('--mute'), ln = css('--line'); x.strokeStyle = ln; x.fillStyle = ink;
+    const nar = W < 520;
+    x.textAlign = 'center'; for (const t of ticks(xd[0], xd[1], nar ? 4 : 7)) { x.beginPath(); x.moveTo(xs(t), P.t); x.lineTo(xs(t), H - P.b); x.stroke(); x.fillText(String(t), xs(t), H - P.b + 17); }
+    x.textAlign = 'right'; for (const t of ticks(yd[0], yd[1], nar ? 4 : 6)) { x.beginPath(); x.moveTo(P.l, ys(t)); x.lineTo(W - P.r, ys(t)); x.stroke(); x.fillText(String(t), P.l - 7, ys(t) + 4); }
+    x.textAlign = 'center'; x.font = '14px Inter,system-ui,sans-serif'; x.fillText(xl, (P.l + W - P.r) / 2, H - 5);
+    x.save(); x.translate(14, (P.t + H - P.b) / 2); x.rotate(-Math.PI / 2); x.fillText(yl, 0, 0); x.restore();
+    return { xs, ys };
+  }
+  function line(g, pts, col, w, dash) { const x = g.x; x.save(); x.strokeStyle = col; x.lineWidth = w || 2; x.setLineDash(dash || []); x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); x.restore(); }
+  function label(g, s, X, Y, col, align, bold) { const x = g.x; x.save(); x.fillStyle = col; x.font = (bold ? '700 ' : '') + '13px Inter,system-ui,sans-serif'; x.textAlign = align || 'left'; x.fillText(s, X, Y); x.restore(); }
+  // perceptual-ish sequential map (dark blue -> teal -> yellow) for temperature, and grey schlieren
+  function heat(t) { t = Math.max(0, Math.min(1, t)); const s = [[19, 35, 58], [31, 95, 168], [46, 139, 122], [231, 186, 82], [184, 98, 26]]; const k = t * (s.length - 1), i = Math.min(s.length - 2, Math.floor(k)), u = k - i; return s[i].map((a, j) => Math.round(a + (s[i + 1][j] - a) * u)); }
+  return { css, f, canvas, ticks, frame, line, label, heat };
+})();
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),{css,f}=GDUI,Z=window.__noz,g=1.4,R=287;
+const L=1.0; // nozzle length (m); the tunnel adds a test section and a second throat
+let mode='noz',sim=null,run=false,last=0,speed=1,parts=[],hist=[],pbNow=0.5,cfg={};
+const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b);});
+seg('smode',b=>{mode=b.dataset.m;$('a2k').hidden=mode!=='tun';$('thleg').style.visibility=mode==='noz'?'visible':'hidden';reset();});
+seg('sspd',b=>speed=+b.dataset.s);
+$('A2').addEventListener('input',()=>{$('A2o').textContent=f(+$('A2').value,2);reset();});$('A2o').textContent=f(1.5,2);
+function geom(){
+  const AR=+$('AR').value,A2=+$('A2').value;
+  if(mode==='noz')return {AR,len:L,area:x=>Z.area(x/L,AR),xt:Z.XT*L,xe:L};
+  // nozzle 0-1, test section 1-1.3, contraction to second throat at 1.6, diffuser to 2.2
+  const sm=s=>s*s*(3-2*s),Aex=Math.max(AR,A2*1.2);
+  const a=x=>x<=1?Z.area(x,AR):x<=1.3?AR:x<=1.6?AR+(A2-AR)*sm((x-1.3)/0.3):A2+(Aex-A2)*sm((x-1.6)/0.6);
+  return {AR,A2,len:2.2,area:a,xt:Z.XT,xe:2.2,xts:[1,1.3],x2:1.6};
+}
+function reset(){
+  run=false;$('sgo').textContent='Open the tank ▶';cfg=geom();pbNow=+$('pb').value;
+  const p0=1e5,T0=300;
+  sim=GDSim1D.make({N:mode==='noz'?220:330,x0:0,x1:cfg.len,area:cfg.area,bcL:{p0,T0},bcR:{pb:pbNow*p0},cfl:0.7});
+  sim.set(()=>({p:pbNow*p0,T:T0}));sim.bcL='wall'; // tank closed until the user opens it
+  parts=[];hist=[];draw();
+}
+function cell(x){return Math.max(0,Math.min(sim.N-1,Math.floor(x/sim.dx)));}
+function sync(){ // called when the back pressure or nozzle changes above
+  if(!sim)return;const AR=+$('AR').value;
+  if(Math.abs(AR-cfg.AR)>1e-9||sim.bcL==='wall'){reset();return;}
+  pbNow=+$('pb').value;sim.bcR={pb:pbNow*1e5};draw();
+}
+window.__nozSync=sync;
+const mchoke=0.0404*1e5/Math.sqrt(300); // per unit throat area
+function shockAt(){ // rightmost supersonic->subsonic jump downstream of the first throat
+  let xs=null;for(let i=cell(cfg.xt)+2;i<sim.N;i++){const a=sim.prim(i-1),b=sim.prim(i);if(a.u/a.a>1.05&&b.u/b.a<0.98){xs=sim.xc[i];}}return xs;}
+function draw(){
+  if(!sim)return;
+  const AR=cfg.AR,amax=Math.max(...Array.from({length:60},(_,k)=>cfg.area(cfg.len*k/59)));
+  // nozzle picture coloured by Mach number
+  {const G=GDUI.canvas($('sn')),x=G.x,W=G.W,H=G.H,l=10,r=10,mid=H/2,hmax=(H-24)/2,xs=v=>l+(W-l-r)*v/cfg.len,hh=v=>hmax*Math.sqrt(cfg.area(v)/amax);
+   x.clearRect(0,0,W,H);
+   for(let i=0;i<sim.N;i++){const q=sim.prim(i),M=q.u/q.a,c=GDUI.heat(Math.min(M,3)/3);x.fillStyle=`rgb(${c})`;const X0=xs(sim.xc[i]-sim.dx/2),h=hh(sim.xc[i]);x.fillRect(X0,mid-h,xs(sim.dx)-xs(0)+1,2*h);}
+   x.strokeStyle=css('--ink');x.lineWidth=2.5;for(const sgn of [-1,1]){x.beginPath();for(let k=0;k<=200;k++){const v=cfg.len*k/200;const X0=xs(v),Y=mid+sgn*hh(v);k?x.lineTo(X0,Y):x.moveTo(X0,Y);}x.stroke();}
+   for(const p of parts){x.fillStyle='#F2F1EC';x.strokeStyle='#13233A';x.lineWidth=1;x.beginPath();x.arc(xs(p.x),mid+p.y*hh(p.x)*0.9,2.6,0,7);x.fill();x.stroke();}
+   const s=shockAt();if(s){x.strokeStyle=css('--warn');x.lineWidth=3;x.beginPath();x.moveTo(xs(s),mid-hh(s));x.lineTo(xs(s),mid+hh(s));x.stroke();GDUI.label(G,'shock',xs(s),12,css('--warn'),'center',true);}
+   GDUI.label(G,'from the tank',l+2,13,css('--mute'));GDUI.label(G,'p_b = '+f(pbNow,3)+' p₀',W-r,H-4,css('--mute'),'right');
+   // Mach colour key
+   const kw=Math.min(160,W*0.3);for(let k=0;k<40;k++){const c=GDUI.heat(k/39);x.fillStyle=`rgb(${c})`;x.fillRect(W-r-kw+kw*k/40,4,kw/40+1,8);}GDUI.label(G,'M 0',W-r-kw-4,13,css('--mute'),'right');GDUI.label(G,'3',W-r+2,13,css('--mute'),'left');
+  }
+  // pressure profile
+  {const G=GDUI.canvas($('sp')),P={l:50,r:12,t:10,b:36};const {xs,ys}=GDUI.frame(G,P,[0,+cfg.len.toFixed(1)],[0,1],'Distance along the nozzle (m)','p / p₀');
+   if(mode==='noz'){const r=Z.solve(AR,pbNow),pts=[];for(let k=0;k<=240;k++){const v=k/240,M=Z.Mx_at(v,AR,r);let p0r=1;if(r.regime==='shock'&&M<1&&v>Z.XT){const xsh=(()=>{let lo=Z.XT,hi=1;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(Z.area(m,AR)<r.As)lo=m;else hi=m;}return lo;})();if(v>xsh)p0r=r.p0r;}
+      if(r.regime==='sub')p0r=1;pts.push([xs(v*L),ys(p0r/Z.PP(M))]);}GDUI.line(G,pts,css('--orange'),2,[7,5]);}
+   const pts=[];for(let i=0;i<sim.N;i++)pts.push([xs(sim.xc[i]),ys(Math.min(1.05,sim.prim(i).p/1e5))]);GDUI.line(G,pts,css('--ink'),2.5);
+   G.x.save();G.x.strokeStyle=css('--mute');G.x.setLineDash([2,4]);G.x.beginPath();G.x.moveTo(xs(cfg.xt),P.t);G.x.lineTo(xs(cfg.xt),G.H-P.b);G.x.stroke();G.x.restore();GDUI.label(G,'throat',xs(cfg.xt)+4,P.t+12,css('--mute'));
+  }
+  // mass flow history
+  {const G=GDUI.canvas($('sm')),P={l:50,r:12,t:10,b:36},tm=Math.max(4,(hist.length?hist[hist.length-1][0]:0)*1000*1.05);
+   const {xs,ys}=GDUI.frame(G,P,[0,+tm.toPrecision(2)],[0,1.2],'Time after opening the tank (ms)','ṁ / ṁ choked');
+   GDUI.line(G,[[xs(0),ys(1)],[xs(tm),ys(1)]],css('--orange'),2,[7,5]);
+   if(hist.length){GDUI.line(G,hist.map(h=>[xs(h[0]*1000),ys(Math.max(0,Math.min(1.2,h[1])))]),css('--blue'),2.2);GDUI.line(G,hist.map(h=>[xs(h[0]*1000),ys(Math.max(0,Math.min(1.2,h[2])))]),css('--teal'),2.2);}
+  }
+  $('sclk').textContent=f(sim.t*1000,2)+' ms';
+  // readouts
+  const it=cell(cfg.xt),ie=sim.N-1,qt=sim.prim(it),qe=sim.prim(ie),mt=sim.massFlow(it)/mchoke,s=shockAt();
+  const Rd=(c,b,l)=>`<div class="read ${c}"><b>${b}</b><span>${l}</span></div>`;
+  let h=Rd('sim',f(qt.u/qt.a,2),'Throat Mach number')+Rd('sim',f(mt,3),'ṁ / ṁ choked')+Rd('sim',f(qe.u/qe.a,2),'Exit Mach number')+Rd('sim',s?f(cfg.area(s),2):'none','Shock at A/A_t');
+  if(mode==='noz'){const r=Z.solve(AR,pbNow);const sub=r.regime==='sub'||r.regime==='none';h+=Rd('',sub?f(Z.Mx_at(Z.XT,AR,r),2):'1.00','Theory: throat Mach')+Rd('',sub?f(r.regime==='none'?0:r.Astar,3):'1.000','Theory: ṁ / ṁ choked')+Rd('',f(r.Me,2),'Theory: exit Mach')+Rd('',r.As?f(r.As,2):'none','Theory: shock at A/A_t');}
+  else{const ps=Z.solve(cfg.AR,0.0001),Mt=ps.Msup;const need=1/(nsP0(Mt));h+=Rd('',f(Mt,2),'Test-section Mach (design)')+Rd('',f(need,2),'Starting rule: A_t2/A_t1 ≥')+Rd('',f(cfg.A2,2),'Your A_t2/A_t1')+Rd('',cfg.A2>=need?'starts':'stays unstarted','Theory says');}
+  $('sreads').innerHTML=h;
+  const v=$('sverdict');
+  if(sim.bcL==='wall'){v.className='verdict mid';v.textContent='Press Open the tank. The nozzle starts full of still air at the back pressure.';}
+  else if(mode==='tun'){const xs2=s,inTS=xs2!==null&&xs2<cfg.xts[1]+0.05,ts=sim.prim(cell(1.15)),Mts=ts.u/ts.a;
+    if(Mts>1.2&&!inTS){v.className='verdict ok';v.textContent='Started: the test section runs at Mach '+f(Mts,2)+'. The starting shock has been swallowed through the second throat.';}
+    else{v.className='verdict bad';v.textContent='Unstarted: a normal shock sits at or before the test section (test-section Mach '+f(Mts,2)+'). The second throat is too small to pass the flow behind the starting shock.';}}
+  else if(Math.abs(mt-1)<0.01&&qt.u/qt.a>0.97){v.className='verdict ok';v.textContent=s?'Choked, with a normal shock at A/A_t = '+f(cfg.area(s),2)+'. Change the back pressure and watch it walk.':'Choked: the throat is sonic and ṁ is fixed. Nothing downstream can change it now.';}
+  else{v.className='verdict mid';v.textContent='Not choked yet (throat Mach '+f(qt.u/qt.a,2)+'): the back pressure still controls the flow.';}
+}
+function nsP0(M){const a=(g+1)*M*M/((g-1)*M*M+2),b=(g+1)/(2*g*M*M-(g-1));return Math.pow(a,g/(g-1))*Math.pow(b,1/(g-1));}
+function tick(now){
+  if(!run){last=0;return;}
+  const dtw=last?Math.min(0.05,(now-last)/1000):0.016;last=now;
+  const target=sim.t+dtw*speed*(mode==='tun'?0.012:0.004);let n=0;
+  while(sim.t<target-1e-12&&n<300){const dt=sim.step(target-sim.t);n++;
+    for(const p of parts){const i=cell(p.x);p.x+=sim.m[i]/sim.r[i]*dt;}}
+  parts=parts.filter(p=>p.x<cfg.len&&p.x>0);
+  if(Math.random()<0.7)parts.push({x:0.005,y:Math.random()*2-1});
+  hist.push([sim.t,sim.massFlow(cell(cfg.xt))/(mchoke*cfg.area(cfg.xt)),sim.massFlow(sim.N-1)/(mchoke*cfg.area(cfg.xt))]);
+  draw();requestAnimationFrame(tick);
+}
+$('sgo').addEventListener('click',()=>{if(run){run=false;$('sgo').textContent='Resume ▶';return;}
+  if(sim.bcL==='wall'){sim.bcL={p0:1e5,T0:300};}run=true;$('sgo').textContent='Pause ❚❚';requestAnimationFrame(tick);});
+$('srs').addEventListener('click',reset);
+['AR','pb'].forEach(i=>$(i).addEventListener('input',sync));
+$('pre').addEventListener('click',()=>setTimeout(sync,0));
+new ResizeObserver(()=>draw()).observe($('sp'));
+reset();
+}
+</script>
+
+</body></html>

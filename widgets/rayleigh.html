@@ -64,7 +64,39 @@ svg text{font-family:Inter,sans-serif}
 <p class="note" style="margin:0">Negative q is cooling. Air: γ = 1.4, cₚ = 1005 J/(kg·K).</p>
 </div>
 <div class="card"><h2>Readouts</h2><div class="reads" id="reads"></div><div id="verdict" class="verdict" style="margin-top:12px"></div></div>
-</div></div></main>
+</div></div></main><section class="band" style="padding-top:0"><div class="wrap">
+<div class="card" id="simcard">
+<p class="step">Live simulation</p>
+<h2 id="dtitle">Watch it happen: a real pipe fed from a tank</h2>
+<p class="note" style="margin:6px 0 0" id="dlead"></p>
+<div class="fig sn" id="sn"></div>
+<div class="knob" style="margin-top:8px"><label for="spb"><span>Back pressure at the pipe exit p_b/p₀</span> <output id="spbo"></output></label><input id="spb" type="range" min="0.05" max="0.99" step="0.005" value="0.6"></div>
+<div class="bar"><button type="button" class="go" id="sgo">Open the tank ▶</button><button type="button" id="smatch">Match the inlet Mach above</button><button type="button" id="srs">Reset</button>
+<div class="seg" id="sspd"><button type="button" data-s="0.25" aria-pressed="false">Slow</button><button type="button" data-s="1" aria-pressed="true">Normal</button><button type="button" data-s="4" aria-pressed="false">Fast</button></div>
+<span class="clock" id="sclk">0.00 ms</span></div>
+<div class="simgrid">
+<div><p class="sub">MACH NUMBER ALONG THE PIPE</p><div class="fig sp" id="sp"></div>
+<div class="legend"><span><i style="background:var(--ink)"></i>Simulation now</span><span><i style="background:var(--orange)"></i>Steady theory, same tank and back pressure</span></div></div>
+<div><p class="sub">INLET MACH NUMBER AND MASS FLOW OVER TIME</p><div class="fig sm" id="sm"></div>
+<div class="legend"><span><i style="background:var(--blue)"></i>Inlet Mach number M₁</span><span><i style="background:var(--teal)"></i>ṁ / ṁ<sub>max</sub> (what a sonic inlet would pass)</span></div></div>
+</div>
+<div class="reads" id="sreads" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px"></div>
+<div id="sverdict" class="verdict" style="margin-top:12px"></div>
+<div class="tasks" style="margin-top:16px" id="stry"></div>
+</div></div></section>
+<style>
+.fig.sn{min-height:150px}.fig.sp{min-height:230px}.fig.sm{min-height:230px}
+.simgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.simgrid{grid-template-columns:minmax(0,1fr)}#sreads{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.bar button.go{background:var(--blue);color:var(--panel);border-color:var(--blue);min-width:150px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{font-size:14px;min-height:38px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.clock{font:700 18px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;margin-left:auto}
+.sub{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 6px;letter-spacing:.02em}
+.read.sim b{color:var(--teal)}
+</style>
+
+
 <section class="band" style="padding-top:0"><div class="wrap tasks">
 <div class="card"><p class="step">Predict</p><h3>Guess first</h3><p>A combustor takes air at Mach 0.2 and doubles its stagnation temperature. Does the stagnation pressure rise, fall, or stay the same?</p></div>
 <div class="card"><p class="step">Explore</p><h3>Find out</h3><ol><li>Click “Gas-turbine combustor”. Read M₂ and p₀₂/p₀₁.</li><li>Click “Ramjet near choking” and raise q until it chokes. What is q<sub>max</sub>?</li><li>Click “Supersonic combustor”. Which way does M move now?</li><li>Click “Heating near Mach 0.9”. Heat goes in, yet T₂ &lt; T₁. Why?</li><li>Try cooling (negative q) at M₁ = 0.5 and at M₁ = 2.</li></ol></div>
@@ -130,5 +162,286 @@ function run(){outs();
   else{const used=q/qmax*100;v.className=used>80?'verdict mid':'verdict ok';v.textContent='Heating moves M toward 1 ('+f(M1,2)+' → '+f(M2,3)+') and costs '+f((1-p0)*100,2)+'% of p₀. You used '+f(used,0)+'% of the heat this duct can take.'+(T2<T1&&q>0?' Heat went in, yet the static temperature fell: the flow sped up more than it warmed.':'');}
 }
 bind(['M','T0','q'],run);const ro=new ResizeObserver(run);ro.observe($('ts'));
+window.__duct={kind:'ray',get:()=>({q:(+$('q').value)*1000,T0:+$('T0').value,M:+$('M').value}),ids:['M','T0','q']};
+
 }
-</script></body></html>
+</script><script>/* GD-SIM1D: quasi-one-dimensional unsteady Euler solver for the Gas Dynamics widgets.
+   Finite volume, MUSCL (minmod) reconstruction of primitives, HLLC flux, SSP-RK2 in time.
+   Variable area A(x), wall friction (Fanning f), heat addition, and two perfect gases
+   (driver/test) tracked by a mass fraction Y and by phi = 1/(gamma-1) advected without
+   pressure oscillations (Abgrall / Johnsen-Colonius quasi-conservative form).
+   Units SI. Boundary conditions: 'wall', 'open' (zero-gradient), reservoir {p0,T0},
+   back pressure {pb}. */
+const GDSim1D = (function () {
+  function make(o) {
+    const N = o.N, x0 = o.x0, x1 = o.x1, dx = (x1 - x0) / N;
+    const xc = new Float64Array(N), Ac = new Float64Array(N), Af = new Float64Array(N + 1);
+    const area = o.area || (() => 1);
+    for (let i = 0; i < N; i++) xc[i] = x0 + (i + 0.5) * dx;
+    for (let i = 0; i <= N; i++) Af[i] = area(x0 + i * dx);
+    for (let i = 0; i < N; i++) Ac[i] = 0.5 * (Af[i] + Af[i + 1]);
+    const S = { N, dx, xc, Ac, Af, t: 0, cfl: o.cfl || 0.8,
+      R1: o.R1 || 287, R2: o.R2 || 287, g1: o.g1 || 1.4, g2: o.g2 || 1.4,
+      fric: o.fric || 0, diam: o.diam || null, heat: o.heat || null,
+      bcL: o.bcL || 'wall', bcR: o.bcR || 'wall' };
+    // conserved per unit volume: r, m=r u, E; plus rY (conservative) and phi (non-conservative)
+    S.r = new Float64Array(N); S.m = new Float64Array(N); S.E = new Float64Array(N);
+    S.rY = new Float64Array(N); S.phi = new Float64Array(N);
+    const G = N + 4; // with 2 ghost cells each side
+    const W = { r: new Float64Array(G), u: new Float64Array(G), p: new Float64Array(G), Y: new Float64Array(G), ph: new Float64Array(G) };
+    const F = { r: new Float64Array(N + 1), m: new Float64Array(N + 1), E: new Float64Array(N + 1), rY: new Float64Array(N + 1), us: new Float64Array(N + 1), phF: new Float64Array(N + 1) };
+    const k1 = ['r', 'm', 'E', 'rY', 'phi'].map(() => new Float64Array(N));
+    const old = ['r', 'm', 'E', 'rY', 'phi'].map(() => new Float64Array(N));
+
+    S.set = function (fn) { // fn(x) -> {p, T, u, Y}  (Y = 1 for gas 2)
+      for (let i = 0; i < N; i++) {
+        const s = fn(xc[i]), Y = s.Y || 0;
+        const R = S.R1 * (1 - Y) + S.R2 * Y, ph = (1 - Y) / (S.g1 - 1) + Y / (S.g2 - 1);
+        const r = s.p / (R * s.T), u = s.u || 0;
+        S.r[i] = r; S.m[i] = r * u; S.E[i] = s.p * ph + 0.5 * r * u * u; S.rY[i] = r * Y; S.phi[i] = ph;
+      }
+      S.t = 0;
+    };
+    S.prim = function (i) {
+      const r = S.r[i], u = S.m[i] / r, ph = S.phi[i], p = (S.E[i] - 0.5 * r * u * u) / ph, Y = Math.min(1, Math.max(0, S.rY[i] / r));
+      const R = S.R1 * (1 - Y) + S.R2 * Y, g = 1 + 1 / ph;
+      return { r, u, p, Y, T: p / (r * R), a: Math.sqrt(g * p / r), g, R };
+    };
+    function fillPrim() {
+      for (let i = 0; i < N; i++) {
+        const r = S.r[i], u = S.m[i] / r, ph = S.phi[i];
+        W.r[i + 2] = r; W.u[i + 2] = u; W.p[i + 2] = Math.max((S.E[i] - 0.5 * r * u * u) / ph, 1e-6); W.Y[i + 2] = S.rY[i] / r; W.ph[i + 2] = ph;
+      }
+      ghost(0, 1, 2, S.bcL, -1); ghost(G - 1, G - 2, G - 3, S.bcR, 1);
+    }
+    function ghost(g0, g1i, inner, bc, side) {
+      const j = inner, jj = side < 0 ? inner + 1 : inner - 1;
+      const cp = (dst, src, flip) => { W.r[dst] = W.r[src]; W.u[dst] = flip ? -W.u[src] : W.u[src]; W.p[dst] = W.p[src]; W.Y[dst] = W.Y[src]; W.ph[dst] = W.ph[src]; };
+      if (bc === 'wall') { cp(g1i, j, true); cp(g0, jj, true); return; }
+      if (bc === 'open') { cp(g1i, j); cp(g0, j); return; }
+      if (bc.p0 !== undefined) { // subsonic reservoir inflow (supersonic inflow if bc.M given)
+        const g = S.g1, R = S.R1; let u = W.u[j] * (-side);
+        let Tst = bc.T0 - (g - 1) / (2 * g * R) * u * u; if (Tst < 0.05 * bc.T0) { Tst = 0.05 * bc.T0; u = Math.sqrt(2 * g * R / (g - 1) * (bc.T0 - Tst)); }
+        u = Math.max(u, 0);
+        const M2 = u * u / (g * R * Tst); const pst = bc.p0 * Math.pow(1 + (g - 1) / 2 * M2, -g / (g - 1));
+        for (const d of [g0, g1i]) { W.r[d] = pst / (R * Tst); W.u[d] = u * (-side); W.p[d] = pst; W.Y[d] = 0; W.ph[d] = 1 / (g - 1); }
+        return;
+      }
+      if (bc.pb !== undefined) { // outflow: set pressure if subsonic, extrapolate if supersonic
+        cp(g1i, j); cp(g0, j);
+        const a = Math.sqrt((1 + 1 / W.ph[j]) * W.p[j] / W.r[j]);
+        if (Math.abs(W.u[j]) < a) { W.p[g1i] = bc.pb; W.p[g0] = bc.pb; }
+        return;
+      }
+    }
+    const mm = (a, b) => (a * b <= 0 ? 0 : (Math.abs(a) < Math.abs(b) ? a : b));
+    function hllc(rL, uL, pL, YL, phL, rR, uR, pR, YR, phR, k) {
+      const gL = 1 + 1 / phL, gR = 1 + 1 / phR;
+      const aL = Math.sqrt(gL * pL / rL), aR = Math.sqrt(gR * pR / rR);
+      const EL = pL * phL + 0.5 * rL * uL * uL, ER = pR * phR + 0.5 * rR * uR * uR;
+      const SL = Math.min(uL - aL, uR - aR), SR = Math.max(uL + aL, uR + aR);
+      const Ss = (pR - pL + rL * uL * (SL - uL) - rR * uR * (SR - uR)) / (rL * (SL - uL) - rR * (SR - uR));
+      let fr, fm, fE, fY, ph;
+      if (SL >= 0) { fr = rL * uL; fm = rL * uL * uL + pL; fE = uL * (EL + pL); fY = fr * YL; ph = phL; }
+      else if (SR <= 0) { fr = rR * uR; fm = rR * uR * uR + pR; fE = uR * (ER + pR); fY = fr * YR; ph = phR; }
+      else if (Ss >= 0) {
+        const c = rL * (SL - uL) / (SL - Ss);
+        const Es = c * (EL / rL + (Ss - uL) * (Ss + pL / (rL * (SL - uL))));
+        fr = rL * uL + SL * (c - rL); fm = rL * uL * uL + pL + SL * (c * Ss - rL * uL); fE = uL * (EL + pL) + SL * (Es - EL); fY = fr * YL; ph = phL;
+      } else {
+        const c = rR * (SR - uR) / (SR - Ss);
+        const Es = c * (ER / rR + (Ss - uR) * (Ss + pR / (rR * (SR - uR))));
+        fr = rR * uR + SR * (c - rR); fm = rR * uR * uR + pR + SR * (c * Ss - rR * uR); fE = uR * (ER + pR) + SR * (Es - ER); fY = fr * YR; ph = phR;
+      }
+      F.r[k] = fr; F.m[k] = fm; F.E[k] = fE; F.rY[k] = fY; F.us[k] = Math.max(Math.min(Ss, SR), SL); F.phF[k] = ph;
+    }
+    function rhs(out) {
+      fillPrim();
+      for (let k = 0; k <= N; k++) {
+        const L = k + 1, R = k + 2; // interface between W[L] and W[R]
+        const lim = (a, i) => 0.5 * mm(a[i] - a[i - 1], a[i + 1] - a[i]);
+        const rL = W.r[L] + lim(W.r, L), uL = W.u[L] + lim(W.u, L), pL = W.p[L] + lim(W.p, L), YL = W.Y[L] + lim(W.Y, L), phL = W.ph[L] + lim(W.ph, L);
+        const rR = W.r[R] - lim(W.r, R), uR = W.u[R] - lim(W.u, R), pR = W.p[R] - lim(W.p, R), YR = W.Y[R] - lim(W.Y, R), phR = W.ph[R] - lim(W.ph, R);
+        hllc(Math.max(rL, 1e-9), uL, Math.max(pL, 1e-6), YL, phL, Math.max(rR, 1e-9), uR, Math.max(pR, 1e-6), YR, phR, k);
+      }
+      for (let i = 0; i < N; i++) {
+        const V = Ac[i] * dx, a0 = Af[i], a1 = Af[i + 1], p = W.p[i + 2], r = W.r[i + 2], u = W.u[i + 2];
+        out[0][i] = -(F.r[i + 1] * a1 - F.r[i] * a0) / V;
+        out[1][i] = -(F.m[i + 1] * a1 - F.m[i] * a0) / V + p * (a1 - a0) / V;
+        out[2][i] = -(F.E[i + 1] * a1 - F.E[i] * a0) / V;
+        out[3][i] = -(F.rY[i + 1] * a1 - F.rY[i] * a0) / V;
+        out[4][i] = -((F.us[i + 1] * F.phF[i + 1]) * a1 - (F.us[i] * F.phF[i]) * a0) / V + S.phi[i] * (F.us[i + 1] * a1 - F.us[i] * a0) / V;
+        if (S.fric) { const fr = typeof S.fric === 'function' ? S.fric(xc[i]) : S.fric; if (fr) { const D = S.diam ? S.diam(xc[i]) : Math.sqrt(4 * Ac[i] / Math.PI); out[1][i] -= 2 * fr * r * u * Math.abs(u) / D; } }
+        if (S.heat) out[2][i] += r * Math.abs(u) * S.heat(xc[i]);
+      }
+    }
+    S.dtMax = function () {
+      let s = 1e-12;
+      for (let i = 0; i < N; i++) { const q = S.prim(i); s = Math.max(s, Math.abs(q.u) + q.a); }
+      return S.cfl * dx / s;
+    };
+    const U = () => [S.r, S.m, S.E, S.rY, S.phi];
+    S.step = function (dtCap) {
+      const dt = Math.min(S.dtMax(), dtCap || Infinity), u = U();
+      for (let q = 0; q < 5; q++) old[q].set(u[q]);
+      rhs(k1); for (let q = 0; q < 5; q++) for (let i = 0; i < N; i++) u[q][i] += dt * k1[q][i];
+      rhs(k1); for (let q = 0; q < 5; q++) for (let i = 0; i < N; i++) u[q][i] = 0.5 * (old[q][i] + u[q][i] + dt * k1[q][i]);
+      for (let i = 0; i < N; i++) { if (!(S.r[i] > 1e-9)) S.r[i] = 1e-9; }
+      S.t += dt; return dt;
+    };
+    S.advance = function (T) { let n = 0; while (S.t < T - 1e-15 && n < 100000) { S.step(T - S.t); n++; } return n; };
+    S.massFlow = function (i) { return S.m[i] * Ac[i]; };
+    return S;
+  }
+  return { make };
+})();
+if (typeof module !== 'undefined') module.exports = GDSim1D;
+</script>
+<script>/* GD-UI: small canvas helpers shared by the Gas Dynamics simulation widgets. */
+const GDUI = (function () {
+  const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+  const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color || '#888'; };
+  const f = (x, d = 1) => Number.isFinite(x) ? (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+  function canvas(el) { // returns {c, W, H} sized to the element, HiDPI aware
+    let c = el.querySelector('canvas'); if (!c) { c = document.createElement('canvas'); el.appendChild(c); }
+    const W = el.clientWidth, H = el.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); }
+    const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return { c, x, W, H, d };
+  }
+  function ticks(a, b, n) {
+    const st = Math.pow(10, Math.floor(Math.log10((b - a) / n))); const m = [1, 2, 2.5, 5, 10].map(x => x * st).find(x => (b - a) / x <= n) || st * 10;
+    const t = []; for (let v = Math.ceil(a / m - 1e-9) * m; v <= b + 1e-9; v += m) t.push(+v.toFixed(10)); return t;
+  }
+  function frame(g, P, xd, yd, xl, yl) { // draws axes; returns scalers
+    const { x, W, H } = g; const xs = v => P.l + (v - xd[0]) / (xd[1] - xd[0]) * (W - P.l - P.r), ys = v => H - P.b - (v - yd[0]) / (yd[1] - yd[0]) * (H - P.t - P.b);
+    x.clearRect(0, 0, W, H); x.font = '13px Inter,system-ui,sans-serif'; x.lineWidth = 1;
+    const ink = css('--mute'), ln = css('--line'); x.strokeStyle = ln; x.fillStyle = ink;
+    const nar = W < 520;
+    x.textAlign = 'center'; for (const t of ticks(xd[0], xd[1], nar ? 4 : 7)) { x.beginPath(); x.moveTo(xs(t), P.t); x.lineTo(xs(t), H - P.b); x.stroke(); x.fillText(String(t), xs(t), H - P.b + 17); }
+    x.textAlign = 'right'; for (const t of ticks(yd[0], yd[1], nar ? 4 : 6)) { x.beginPath(); x.moveTo(P.l, ys(t)); x.lineTo(W - P.r, ys(t)); x.stroke(); x.fillText(String(t), P.l - 7, ys(t) + 4); }
+    x.textAlign = 'center'; x.font = '14px Inter,system-ui,sans-serif'; x.fillText(xl, (P.l + W - P.r) / 2, H - 5);
+    x.save(); x.translate(14, (P.t + H - P.b) / 2); x.rotate(-Math.PI / 2); x.fillText(yl, 0, 0); x.restore();
+    return { xs, ys };
+  }
+  function line(g, pts, col, w, dash) { const x = g.x; x.save(); x.strokeStyle = col; x.lineWidth = w || 2; x.setLineDash(dash || []); x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); x.restore(); }
+  function label(g, s, X, Y, col, align, bold) { const x = g.x; x.save(); x.fillStyle = col; x.font = (bold ? '700 ' : '') + '13px Inter,system-ui,sans-serif'; x.textAlign = align || 'left'; x.fillText(s, X, Y); x.restore(); }
+  // perceptual-ish sequential map (dark blue -> teal -> yellow) for temperature, and grey schlieren
+  function heat(t) { t = Math.max(0, Math.min(1, t)); const s = [[19, 35, 58], [31, 95, 168], [46, 139, 122], [231, 186, 82], [184, 98, 26]]; const k = t * (s.length - 1), i = Math.min(s.length - 2, Math.floor(k)), u = k - i; return s[i].map((a, j) => Math.round(a + (s[i + 1][j] - a) * u)); }
+  return { css, f, canvas, ticks, frame, line, label, heat };
+})();
+</script>
+<script>const DT=(function(){const g=1.4,cp=1005;
+const PP=M=>Math.pow(1+0.2*M*M,3.5),TT=M=>1+0.2*M*M;
+const fl=M=>(1-M*M)/(g*M*M)+(g+1)/(2*g)*Math.log((g+1)*M*M/(2+(g-1)*M*M));
+const fp=M=>1/M*Math.sqrt((g+1)/(2+(g-1)*M*M));
+const rT0=M=>2*(g+1)*M*M*(1+(g-1)/2*M*M)/Math.pow(1+g*M*M,2);
+const rp=M=>(1+g)/(1+g*M*M);
+const bis=(F,lo,hi)=>{let flo=F(lo);for(let i=0;i<100;i++){const m=(lo+hi)/2,fm=F(m);if((fm>0)===(flo>0)){lo=m;flo=fm;}else hi=m;}return (lo+hi)/2;};
+const mflux=M=>M/Math.pow(TT(M),3); // ∝ ṁ/A at fixed p0,T0 (γ=1.4)
+// subsonic Fanno pipe fed isentropically from a tank, exit to pb (p/p0); returns {M1,M2,choked,pe}
+function fanno(fLD,pb){
+  const exitP=M1=>{const r=fl(M1)-fLD;if(r<0)return null;const M2=bis(M=>fl(M)-r,1e-4,1);return {M2,pe:fp(M2)/fp(M1)/PP(M1)};};
+  // choked case: M1c with fl(M1c)=fLD
+  const M1c=bis(M=>fl(M)-fLD,1e-4,1),pc=fp(1)/fp(M1c)/PP(M1c);
+  if(pb<=pc)return {M1:M1c,M2:1,choked:true,pe:pc};
+  const M1=bis(M=>{const e=exitP(M);return e?e.pe-pb:-1;},1e-4,M1c);const e=exitP(M1);return {M1,M2:e.M2,choked:false,pe:pb};}
+function rayleigh(qT,pb,T0){ // q in J/kg, subsonic
+  const T02=T0+qT/cp;
+  const exitP=M1=>{const t=rT0(M1)*T02/T0;if(t>1)return null;const M2=bis(M=>rT0(M)-t,1e-4,1);return {M2,pe:rp(M2)/rp(M1)/PP(M1)};};
+  const M1c=bis(M=>rT0(M)-T0/T02,1e-4,1),pc=rp(1)/rp(M1c)/PP(M1c);
+  if(pb<=pc)return {M1:M1c,M2:1,choked:true,pe:pc};
+  const M1=bis(M=>{const e=exitP(M);return e?e.pe-pb:-1;},1e-4,M1c);const e=exitP(M1);return {M1,M2:e.M2,choked:false,pe:pb};}
+return {fanno,rayleigh,mflux,PP,fl};})();
+if(typeof module!=='undefined')module.exports=DT;
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),{css,f}=GDUI,K=window.__duct,FAN=K.kind==='fanno';
+const X0=0.25,X1=1.25,LEN=1.3,Ds=0.025,T0def=300;
+$('dtitle').textContent=FAN?'Watch it happen: a real pipe fed from a tank':'Watch it happen: a heated duct fed from a tank';$('dlead').textContent=FAN?'Your device solves the unsteady flow through a tank, a smooth inlet and the pipe above, drawn 1 m long with the same 4fL/D. The pipe discharges to the back pressure you set. Change the pipe length, diameter or friction above while it runs and watch the inlet Mach number and the mass flow respond: the pipe, not you, decides how fast the gas enters.':'Your device solves the unsteady flow through a tank, a smooth inlet and a heated duct (1 m long, heat added evenly along it). The duct discharges to the back pressure you set. Change the heat above while it runs and watch the inlet Mach number and the mass flow respond: past the choking limit the duct pushes the flow back.';
+
+$('stry').innerHTML=(FAN?[
+ 'Shop air line preset. Press “Match the inlet Mach above”, then Open the tank. Check that the inlet settles near Mach 0.30 and the exit near the calculator’s M₂.',
+ 'While it runs, drag the pipe length up to 15 m. What happens to the inlet Mach number and the mass flow? Does the exit ever pass Mach 1?',
+ 'Lower the back pressure to 0.2. Once the exit is sonic, does lowering it further change the mass flow? Why not?']:[
+ 'Gas-turbine combustor preset. Press “Match the inlet Mach above”, then Open the tank. Check the exit Mach against the calculator.',
+ 'Set the back pressure to 0.4 and the heat to 0, then raise the heat in steps while it runs. At about what heat does the exit reach Mach 1? What do M₁ and the mass flow do after that?',
+ 'Set a negative heat (cooling). Which way do the Mach numbers move now?']).map((t,i)=>`<div><p class="step">Try ${i+1}</p><p style="margin:4px 0 0">${t}</p></div>`).join('');
+let sim=null,run=false,last=0,speed=1,hist=[],parts=[],pb=0.6,cur={},m0=1;
+const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));fn(b);});
+seg('sspd',b=>speed=+b.dataset.s);
+const sm=s=>s*s*(3-2*s),area=x=>x<X0?1+2*sm((X0-x)/X0):1;
+function params(){const g=K.get();return FAN?{fLD:g.fLD,M:g.M,T0:T0def}:{q:g.q,M:g.M,T0:g.T0};}
+function theory(){return FAN?DT.fanno(cur.fLD,pb):DT.rayleigh(cur.q,pb,cur.T0);}
+function apply(){ // push the current calculator values into the running simulation
+  cur=params();if(!sim)return;
+  if(FAN){const fs=cur.fLD*Ds/4;sim.fric=x=>x>X0&&x<X1?fs:0;}else{sim.heat=x=>x>X0&&x<X1?cur.q:0;}
+  sim.bcR={pb:pb*1e5};
+}
+function reset(){
+  run=false;$('sgo').textContent='Open the tank ▶';cur=params();pb=+$('spb').value;$('spbo').textContent=f(pb,3);
+  sim=GDSim1D.make({N:260,x0:0,x1:LEN,area,diam:()=>Ds,bcL:'wall',bcR:{pb:pb*1e5},cfl:0.7});
+  sim.set(()=>({p:pb*1e5,T:cur.T0}));apply();
+  m0=DT.mflux(1);
+  hist=[];parts=[];draw();
+}
+const cell=x=>Math.max(0,Math.min(sim.N-1,Math.floor(x/sim.dx)));
+function match(){ // back pressure that gives the calculator's inlet Mach number, if possible
+  cur=params();const M=Math.min(cur.M,0.99);let lo=0.05,hi=0.99;
+  const th=p=>(FAN?DT.fanno(cur.fLD,p):DT.rayleigh(cur.q,p,cur.T0)).M1;
+  if(th(0.05)<M-1e-3){$('spb').value=0.3;}else{for(let i=0;i<60;i++){const m=(lo+hi)/2;if(th(m)>M)lo=m;else hi=m;}$('spb').value=((lo+hi)/2).toFixed(3);}
+  pb=+$('spb').value;$('spbo').textContent=f(pb,3);m0=DT.mflux(1);if(sim)apply();draw();
+}
+function draw(){
+  if(!sim)return;
+  {const G=GDUI.canvas($('sn')),x=G.x,W=G.W,H=G.H,l=10,r=10,mid=H/2+6,hm=(H-34)/2,xs=v=>l+(W-l-r)*v/LEN,hh=v=>hm*Math.sqrt(area(v)/3);
+   x.clearRect(0,0,W,H);
+   for(let i=0;i<sim.N;i++){const q=sim.prim(i),c=GDUI.heat(Math.min(q.u/q.a,1.2)/1.2);x.fillStyle=`rgb(${c})`;x.fillRect(xs(sim.xc[i]-sim.dx/2),mid-hh(sim.xc[i]),xs(sim.dx)-xs(0)+1,2*hh(sim.xc[i]));}
+   if(!FAN&&cur.q){x.fillStyle=cur.q>0?'rgba(232,80,40,.85)':'rgba(80,150,240,.85)';for(let v=X0+0.02;v<X1;v+=0.05){x.fillRect(xs(v),mid+hh(v)+2,xs(0.03)-xs(0),5);x.fillRect(xs(v),mid-hh(v)-7,xs(0.03)-xs(0),5);}}
+   x.strokeStyle=css('--ink');x.lineWidth=2.5;for(const sg of [-1,1]){x.beginPath();for(let k=0;k<=200;k++){const v=LEN*k/200;k?x.lineTo(xs(v),mid+sg*hh(v)):x.moveTo(xs(v),mid+sg*hh(v));}x.stroke();}
+   if(FAN){x.save();x.strokeStyle=css('--mute');x.setLineDash([3,3]);for(const sg of [-1,1]){x.beginPath();x.moveTo(xs(X0),mid+sg*(hh(X0)+4));x.lineTo(xs(X1),mid+sg*(hh(X1)+4));x.stroke();}x.restore();}
+   for(const p of parts){x.fillStyle='#F2F1EC';x.strokeStyle='#13233A';x.lineWidth=1;x.beginPath();x.arc(xs(p.x),mid+p.y*hh(p.x)*0.85,2.6,0,7);x.fill();x.stroke();}
+   GDUI.label(G,'tank',l,12,css('--mute'));GDUI.label(G,FAN?'pipe with friction':'heated duct',xs((X0+X1)/2),12,css('--mute'),'center',true);GDUI.label(G,'p_b',W-r,12,css('--mute'),'right');
+  }
+  const th=theory();
+  {const G=GDUI.canvas($('sp')),P={l:46,r:12,t:10,b:36},{xs,ys}=GDUI.frame(G,P,[0,1],[0,1.2],'Distance along the pipe (m)','Mach number');
+   const pts=[];const ex=[];
+   for(let i=0;i<sim.N;i++){const v=sim.xc[i];if(v<X0||v>X1)continue;const q=sim.prim(i);pts.push([xs(v-X0),ys(Math.min(1.2,q.u/q.a))]);}
+   for(let k=0;k<=100;k++){const v=k/100;let M;
+     if(FAN){const rem=DT.fl(th.M1)-cur.fLD*v;let lo=1e-4,hi=1;for(let i=0;i<50;i++){const m=(lo+hi)/2;if(DT.fl(m)>rem)lo=m;else hi=m;}M=lo;}
+     else{const t0=cur.T0+cur.q*v/1005,tt=(2*2.4*th.M1**2*(1+0.2*th.M1**2)/(1+1.4*th.M1**2)**2)*t0/cur.T0;let lo=1e-4,hi=1;for(let i=0;i<50;i++){const m=(lo+hi)/2;const r=2*2.4*m*m*(1+0.2*m*m)/(1+1.4*m*m)**2;if(r<tt)lo=m;else hi=m;}M=lo;}
+     ex.push([xs(v),ys(M)]);}
+   GDUI.line(G,ex,css('--orange'),2,[7,5]);GDUI.line(G,pts,css('--ink'),2.5);GDUI.line(G,[[xs(0),ys(1)],[xs(1),ys(1)]],css('--mute'),1,[2,4]);
+  }
+  {const G=GDUI.canvas($('sm')),P={l:46,r:12,t:10,b:36},tm=Math.max(20,(hist.length?hist[hist.length-1][0]:0)*1000*1.05);
+   const {xs,ys}=GDUI.frame(G,P,[0,+tm.toPrecision(2)],[0,1.2],'Time after opening the tank (ms)','M₁  and  ṁ / ṁmax');
+   if(hist.length){GDUI.line(G,hist.map(h=>[xs(h[0]*1000),ys(Math.min(1.2,Math.max(0,h[1])))]),css('--blue'),2.2);GDUI.line(G,hist.map(h=>[xs(h[0]*1000),ys(Math.min(1.2,Math.max(0,h[2])))]),css('--teal'),2.2);}
+  }
+  $('sclk').textContent=f(sim.t*1000,1)+' ms';
+  const a=sim.prim(cell(X0+0.02)),b=sim.prim(cell(X1-0.01)),M1=a.u/a.a,M2=b.u/b.a;
+  const Rd=(c,v,l)=>`<div class="read ${c}"><b>${v}</b><span>${l}</span></div>`;
+  $('sreads').innerHTML=Rd('sim',f(M1,3),'Inlet Mach M₁ (simulation)')+Rd('sim',f(M2,3),'Exit Mach M₂ (simulation)')+Rd('',f(th.M1,3),'Theory: M₁ for this tank and p_b')+Rd('',f(th.M2,3),'Theory: M₂'+(th.choked?' (choked)':''));
+  const v=$('sverdict');
+  if(sim.bcL==='wall'){v.className='verdict mid';v.textContent='Press Open the tank. The pipe starts full of still air at the back pressure.';}
+  else if(th.choked){v.className='verdict bad';v.textContent=(FAN?'Choked by friction: ':'Thermally choked: ')+'the exit is sonic, so the inlet Mach number has fallen to '+f(th.M1,3)+'. Lowering p_b further changes nothing inside the pipe.';}
+  else{v.className='verdict ok';v.textContent='Not choked: the back pressure is felt all the way to the inlet. '+(FAN?'Friction':'Heating')+' speeds the subsonic gas from M₁ = '+f(th.M1,2)+' to M₂ = '+f(th.M2,2)+'.';}
+}
+function tick(now){
+  if(!run){last=0;return;}const dtw=last?Math.min(0.05,(now-last)/1000):0.016;last=now;
+  const target=sim.t+dtw*speed*0.006;let n=0;
+  while(sim.t<target-1e-12&&n<300){const dt=sim.step(target-sim.t);n++;for(const p of parts){const i=cell(p.x);p.x+=sim.m[i]/sim.r[i]*dt;}}
+  parts=parts.filter(p=>p.x<LEN&&p.x>0);if(Math.random()<0.6)parts.push({x:0.01,y:Math.random()*2-1});
+  const a=sim.prim(cell(X0+0.02));hist.push([sim.t,a.u/a.a,DT.mflux(Math.max(1e-6,a.u/a.a))/m0]);
+  draw();requestAnimationFrame(tick);
+}
+$('sgo').addEventListener('click',()=>{if(run){run=false;$('sgo').textContent='Resume ▶';return;}if(sim.bcL==='wall')sim.bcL={p0:1e5,T0:cur.T0};run=true;$('sgo').textContent='Pause ❚❚';requestAnimationFrame(tick);});
+$('srs').addEventListener('click',reset);$('smatch').addEventListener('click',match);
+$('spb').addEventListener('input',()=>{pb=+$('spb').value;$('spbo').textContent=f(pb,3);m0=DT.mflux(1);apply();draw();});
+K.ids.forEach(i=>$(i).addEventListener('input',()=>{const old=cur.T0;apply();if(cur.T0!==old)reset();else draw();}));
+$('pre').addEventListener('click',()=>setTimeout(()=>{apply();match();},0));
+new ResizeObserver(()=>draw()).observe($('sp'));
+reset();match();
+}
+</script>
+
+</body></html>
